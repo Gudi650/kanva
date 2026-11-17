@@ -21,18 +21,41 @@ class _ProductDetailsState extends State<ProductDetails> {
   final _favs = FavouriteService();
   final _cart = CartService();
   bool _liked = false;
-  final _sizes = const ['S', 'M', 'L', 'XL'];
-  final _colors = const [
-    KanvaColors.cream,
-    KanvaColors.primary,
-    Colors.black,
-    Color(0xFFE53935),
-  ];
+  List<String> _sizes = [];
+  List<Color> _colors = [];
 
   @override
   void initState() {
     super.initState();
     _loadLiked();
+    //loading the sizes and colors of the product
+    _sizes = widget.product['sizes']?.split(',') ?? [];
+    //converting the colors to colors
+    _colors = (widget.product['colors'] ?? '')
+        .replaceAll(RegExp(r'[\[\]{}]'), '')
+        .split(',')
+        .where((c) => c.trim().isNotEmpty)
+        .map(_namedColor)
+        .toList();
+  }
+
+  Color _namedColor(String name) {
+    switch (name.trim().toLowerCase()) {
+      case 'white': return Colors.white;
+      case 'black': return Colors.black;
+      case 'red': return Colors.red;
+      case 'blue':
+      case 'navy': return KanvaColors.primary;
+      case 'cream': return KanvaColors.cream;
+      case 'green': return KanvaColors.success;
+      case 'grey':
+      case 'gray': return Colors.grey;
+      case 'yellow':
+      case 'gold': return KanvaColors.starYellow;
+      case 'brown':
+      case 'khaki': return Colors.brown;
+      default: return KanvaColors.primary;
+    }
   }
 
   Future<void> _loadLiked() async {
@@ -55,6 +78,7 @@ class _ProductDetailsState extends State<ProductDetails> {
     }
     if (mounted) setState(() => _liked = !_liked);
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -166,7 +190,7 @@ class _ProductDetailsState extends State<ProductDetails> {
                           ),
                           const Spacer(),
                           Text(
-                            'Tsh 59.99',
+                            'Tsh ${p['price'] ?? '0'}',
                             style: GoogleFonts.inknutAntiqua(
                               fontSize: 12,
                               color: KanvaColors.textLight,
@@ -175,7 +199,7 @@ class _ProductDetailsState extends State<ProductDetails> {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            p['price'] ?? '',
+                            'Tsh ${p['price'] ?? '0'}',
                             style: GoogleFonts.inknutAntiqua(
                               fontSize: 16,
                               color: KanvaColors.primary,
@@ -206,6 +230,8 @@ class _ProductDetailsState extends State<ProductDetails> {
                             style: GoogleFonts.inknutAntiqua(fontSize: 14),
                           ),
                           const SizedBox(width: 10),
+
+                          //displaying the sizes of the product
                           ..._sizes.map((s) {
                             final sel = _size == s;
                             return Padding(
@@ -277,7 +303,7 @@ class _ProductDetailsState extends State<ProductDetails> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Cotton everyday wear. Soft fabric, regular fit. Machine wash cold. Made for everyday wear in Dar es Salaam.',
+                        p['description'] ?? '',
                         maxLines: _more ? null : 2,
                         overflow: _more
                             ? TextOverflow.visible
