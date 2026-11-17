@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../theme/theme.dart';
 import '../widgets/add_item.dart';
 import '../services/favourite_service.dart';
+import '../services/cart_service.dart';
 
 class ProductDetails extends StatefulWidget {
   final Map<String, String> product;
@@ -18,6 +19,7 @@ class _ProductDetailsState extends State<ProductDetails> {
   int _color = 0;
   bool _more = false;
   final _favs = FavouriteService();
+  final _cart = CartService();
   bool _liked = false;
   final _sizes = const ['S', 'M', 'L', 'XL'];
   final _colors = const [
@@ -37,7 +39,9 @@ class _ProductDetailsState extends State<ProductDetails> {
     try {
       final rows = await _favs.getLoggedInUserFavourites();
       final id = widget.product['id'] ?? '';
-      if (mounted) setState(() => _liked = rows.any((e) => '${e['product_id']}' == id));
+      if (mounted) {
+        setState(() => _liked = rows.any((e) => '${e['product_id']}' == id));
+      }
     } catch (_) {}
   }
 
@@ -311,7 +315,11 @@ class _ProductDetailsState extends State<ProductDetails> {
                     'Add to Cart',
                     KanvaColors.inputBg,
                     Colors.black,
-                    () {},
+                    () {
+                      final id = widget.product['id'] ?? '';
+                      if (id.isEmpty) return;
+                      _cart.setQty(id, _qty);
+                    },
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -371,5 +379,4 @@ class _ProductDetailsState extends State<ProductDetails> {
           ),
         ),
       );
-
 }

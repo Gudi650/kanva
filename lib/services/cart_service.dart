@@ -3,7 +3,6 @@ import '../main.dart';
 import 'user_id.dart';
 
 class CartService {
-
   String get _userId {
     final id = UserId.getLoggedInUserId();
     if (id.isEmpty) throw Exception('User is not logged in');
@@ -41,7 +40,11 @@ class CartService {
 
   Future<void> removeCartItem(String productId) async {
     try {
-      await supabase.from('cart_items').delete().eq('user_id', _userId).eq('product_id', productId);
+      await supabase
+          .from('cart_items')
+          .delete()
+          .eq('user_id', _userId)
+          .eq('product_id', productId);
     } on PostgrestException catch (e) {
       throw Exception(e.message);
     }

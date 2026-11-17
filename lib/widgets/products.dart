@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:untitled1/services/products_service.dart';
 import '../pages/product_details.dart';
-import '../pages/favourites.dart';
+import '../services/favourite_service.dart';
 import 'skeleton.dart';
 
 class Products extends StatefulWidget {
@@ -17,12 +17,34 @@ class _ProductsState extends State<Products> {
 
   //object initialisation of the products service
   final ProductsService productsService = ProductsService();
+  final _favs = FavouriteService();
   late Future <List<Map<String, dynamic>>> products;
+  Set<String> _favIds = {};
 
   @override
   void initState() {
     super.initState();
     products = productsService.getAllProducts();
+    _loadFavs();
+  }
+
+  Future<void> _loadFavs() async {
+    try {
+      final rows = await _favs.getLoggedInUserFavourites();
+      if (mounted) setState(() => _favIds = rows.map((e) => '${e['product_id']}').toSet());
+    } catch (_) {}
+  }
+
+  Future<void> _toggleFav(String id) async {
+    if (id.isEmpty) return;
+    if (_favIds.contains(id)) {
+      await _favs.removeFromFavourites(id);
+      _favIds.remove(id);
+    } else {
+      await _favs.addToFavourites(id);
+      _favIds.add(id);
+    }
+    if (mounted) setState(() {});
   }
 
   String _categoryOf(Map<String, dynamic> row) =>
@@ -128,9 +150,7 @@ class _ProductsState extends State<Products> {
                         top: 6,
                         right: 6,
                         child: GestureDetector(
-                          onTap: () => setState(
-                            () => FavouritesStore.toggle(item),
-                          ),
+                          onTap: () => _toggleFav(item['id'] ?? ''),
                           child: Container(
                             decoration: const BoxDecoration(
                               shape: BoxShape.circle,
@@ -138,7 +158,7 @@ class _ProductsState extends State<Products> {
                             ),
                             padding: const EdgeInsets.all(7.0),
                             child: Icon(
-                              FavouritesStore.has(item)
+                              _favIds.contains(item['id'])
                                   ? Icons.favorite
                                   : Icons.favorite_border,
                               color: Colors.white,
