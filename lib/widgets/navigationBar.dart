@@ -13,6 +13,7 @@ class Navigation extends StatefulWidget {
 
 class _NavigationState extends State<Navigation> {
   int selectedIndex = 0;
+  int _cartLoad = 0;
 
   final List<Map<String, dynamic>> navItems = [
     {'icon': Icons.home, 'label': 'Home', 'page': const Homepage()},
@@ -38,7 +39,12 @@ class _NavigationState extends State<Navigation> {
           children: [
             IndexedStack(
               index: selectedIndex,
-              children: [for (final item in navItems) item['page'] as Widget],
+              children: [
+                navItems[0]['page'] as Widget,
+                navItems[1]['page'] as Widget,
+                Cart(key: ValueKey(_cartLoad)),
+                navItems[3]['page'] as Widget,
+              ],
             ),
             Positioned(
               left: 36,
@@ -57,7 +63,10 @@ class _NavigationState extends State<Navigation> {
                       final i = navItems.indexOf(item);
                       final selected = selectedIndex == i;
                       return GestureDetector(
-                        onTap: () => setState(() => selectedIndex = i),
+                        onTap: () => setState(() {
+                          selectedIndex = i;
+                          if (i == 2) _cartLoad++;
+                        }),
                         child: Container(
                           height: selected ? 48 : 44,
                           width: selected ? (i == 1 ? 136 : 102) : 44,
