@@ -5,6 +5,7 @@ import 'shop/shop_hub.dart';
 import '../services/profile_service.dart';
 import '../services/order_service.dart';
 import 'order_details.dart';
+import 'orders.dart';
 import '../widgets/skeleton.dart';
 
 class AccountActivity extends StatefulWidget {
@@ -148,8 +149,14 @@ class _AccountActivityState extends State<AccountActivity> {
 
                   const SizedBox(height: 20),
                   
-                  const Text('Order History',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: KanvaColors.textDark)),
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    const Text('Order History',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: KanvaColors.textDark)),
+                    GestureDetector(
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Orders())),
+                      child: const Text('See all', style: TextStyle(fontSize: 13, color: KanvaColors.primary)),
+                    ),
+                  ]),
                   const SizedBox(height: 12),
                   if (_loading)
                     KCard(
@@ -167,7 +174,7 @@ class _AccountActivityState extends State<AccountActivity> {
                   else if (_orders.isEmpty)
                     const Text('No orders yet', style: TextStyle(fontSize: 13, color: KanvaColors.textLight))
                   else
-                    ..._orders.map((o) {
+                    ..._orders.take(2).map((o) {
                       final status = '${o['status'] ?? 'pending'}';
                       final color = orderStageColor(status);
                       return Padding(
