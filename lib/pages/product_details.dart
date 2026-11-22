@@ -9,7 +9,8 @@ import '../widgets/three_dot_loader.dart';
 
 class ProductDetails extends StatefulWidget {
   final Map<String, String> product;
-  const ProductDetails({super.key, required this.product});
+  final bool preview;
+  const ProductDetails({super.key, required this.product, this.preview = false});
 
   @override
   State<ProductDetails> createState() => _ProductDetailsState();
@@ -291,12 +292,14 @@ class _ProductDetailsState extends State<ProductDetails> {
                               ),
                             ),
                           ),
-                          const Spacer(),
-                          AddItem(
-                            count: _qty,
-                            width: 148,
-                            onChanged: (n) => setState(() => _qty = n),
-                          ),
+                          if (!widget.preview) ...[
+                            const Spacer(),
+                            AddItem(
+                              count: _qty,
+                              width: 148,
+                              onChanged: (n) => setState(() => _qty = n),
+                            ),
+                          ],
                         ],
                       ),
                       const SizedBox(height: 16),
@@ -333,7 +336,7 @@ class _ProductDetailsState extends State<ProductDetails> {
               ),
             ],
           ),
-          Positioned(
+          if (!widget.preview) Positioned(
             left: 20,
             right: 20,
             bottom: MediaQuery.paddingOf(context).bottom + 12,

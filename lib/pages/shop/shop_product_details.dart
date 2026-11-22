@@ -56,7 +56,9 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
               ? SizedBox(width: 110, child: _field(_price, 'Price'))
               : Text('Tsh ${_price.text}', style: GoogleFonts.inknutAntiqua(fontSize: 16, color: KanvaColors.primary))),
           const SizedBox(height: 12),
-          _row('Stock', AddItem(count: _stock, min: 0, onChanged: (n) => setState(() => _stock = n))),
+          _row('Stock', _edit
+              ? AddItem(count: _stock, min: _stock, onChanged: (n) => setState(() => _stock = n))
+              : Text(_stock == 0 ? 'Out of stock' : '$_stock in stock', style: GoogleFonts.inknutAntiqua(fontSize: 16, color: _stock == 0 ? KanvaColors.error : KanvaColors.textDark))),
           const SizedBox(height: 12),
           _block('Description', _desc, 'Description'),
           const SizedBox(height: 12),
@@ -74,7 +76,7 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
           const SizedBox(height: 12),
           KButton(
             label: 'Preview',
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductDetails(product: {
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductDetails(preview: true, product: {
               'id': widget.product['id'] ?? '',
               'name': _name.text,
               'price': _price.text,
