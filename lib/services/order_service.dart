@@ -53,4 +53,19 @@ class OrderService {
       throw Exception(e.message);
     }
   }
+
+  Future<List<Map<String, dynamic>>> getMyOrders() async {
+    final userId = UserId.getLoggedInUserId();
+    if (userId.isEmpty) throw Exception('User is not logged in');
+    try {
+      final rows = await supabase
+          .from('orders')
+          .select('*,shops(name),order_items(*)')
+          .eq('user_id', userId)
+          .order('created_at', ascending: false);
+      return List<Map<String, dynamic>>.from(rows);
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
+    }
+  }
 }

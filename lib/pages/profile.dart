@@ -3,6 +3,8 @@ import '../theme/theme.dart';
 import 'logout.dart';
 import 'shop/shop_hub.dart';
 import '../services/profile_service.dart';
+import '../services/order_service.dart';
+import 'order_details.dart';
 import '../widgets/skeleton.dart';
 
 class AccountActivity extends StatefulWidget {
@@ -15,6 +17,7 @@ class AccountActivity extends StatefulWidget {
 class _AccountActivityState extends State<AccountActivity> {
 
   Map<String, dynamic> _profile = {};
+  List<Map<String, dynamic>> _orders = [];
   bool _loading = true;
 
   @override
@@ -25,7 +28,11 @@ class _AccountActivityState extends State<AccountActivity> {
 
   Future<void> _load() async {
     final row = await ProfileService().getProfile();
-    if (mounted) setState(() { _profile = row; _loading = false; });
+    var orders = <Map<String, dynamic>>[];
+    try {
+      orders = await OrderService().getMyOrders();
+    } catch (_) {}
+    if (mounted) setState(() { _profile = row; _orders = orders; _loading = false; });
   }
 
 
@@ -80,8 +87,8 @@ class _AccountActivityState extends State<AccountActivity> {
                   const SizedBox(height: 16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
-                    children: const [
-                      _StatChip(label: 'Orders', value: '6'),
+                    children: [
+                      _StatChip(label: 'Orders', value: _loading ? '–' : '${_orders.length}'),
                       SizedBox(width: 24),
                       _StatChip(label: 'Saved', value: '12'),
                       SizedBox(width: 24),
@@ -144,36 +151,46 @@ class _AccountActivityState extends State<AccountActivity> {
                   const Text('Order History',
                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: KanvaColors.textDark)),
                   const SizedBox(height: 12),
-                  ...[
-                    {'apt': 'Linen Shirt', 'date': 'Ordered Jun 12, 2026', 'status': 'Shipped', 'statusColor': KanvaColors.success},
-                    {'apt': 'Denim Jacket', 'date': 'Ordered Mar 8, 2026', 'status': 'Delivered', 'statusColor': KanvaColors.primary},
-                  ].map((b) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: KCard(
-                      child: Row(children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                              color: KanvaColors.primary.withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
-                          child: const Icon(Icons.checkroom_outlined, color: KanvaColors.primary),
+                  if (_loading)
+                    const SkeletonBar(width: 280, height: 64)
+                  else if (_orders.isEmpty)
+                    const Text('No orders yet', style: TextStyle(fontSize: 13, color: KanvaColors.textLight))
+                  else
+                    ..._orders.map((o) {
+                      final status = '${o['status'] ?? 'pending'}';
+                      final color = orderStageColor(status);
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: KCard(
+                          onTap: () => Navigator.push(context, MaterialPageRoute(
+                            builder: (_) => OrderDetails(order: o),
+                          )),
+                          child: Row(children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                  color: KanvaColors.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
+                              child: const Icon(Icons.receipt_long_outlined, color: KanvaColors.primary),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(orderShopName(o),
+                                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: KanvaColors.textDark)),
+                              Text('${orderDate(o['created_at'])} · ${orderTsh(o['total'])}',
+                                  style: const TextStyle(fontSize: 12, color: KanvaColors.textLight)),
+                            ])),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                  color: color.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(12)),
+                              child: Text(orderStageLabel(status),
+                                  style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.bold)),
+                            ),
+                          ]),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(b['apt'] as String,
-                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: KanvaColors.textDark)),
-                          Text(b['date'] as String, style: const TextStyle(fontSize: 12, color: KanvaColors.textLight)),
-                        ])),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                              color: (b['statusColor'] as Color).withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(12)),
-                          child: Text(b['status'] as String,
-                              style: TextStyle(color: b['statusColor'] as Color, fontSize: 12, fontWeight: FontWeight.bold)),
-                        ),
-                      ]),
-                    ),
-                  )),
+                      );
+                    }),
 
                   const SizedBox(height: 12),
                   KButton(label: 'Save Changes', onTap: () {}),
