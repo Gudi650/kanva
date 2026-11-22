@@ -24,7 +24,7 @@ class ShopProducts extends StatelessWidget {
           crossAxisCount: 2,
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
-          childAspectRatio: 0.64,
+          childAspectRatio: 0.78,
         ),
         itemCount: _items.length,
         itemBuilder: (_, i) {
@@ -43,17 +43,17 @@ class ShopProducts extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
-                child: Text(p['name']!, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inknutAntiqua(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 1)),
+                child: Text(p['name']!, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inknutAntiqua(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 1)),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(stock == '0' ? 'Out of stock' : '$stock in stock', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inknutAntiqua(fontSize: 12, color: stock == '0' ? KanvaColors.cream : Colors.white)),
+                child: Text(stock == '0' ? 'Out of stock' : '$stock in stock', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inknutAntiqua(fontSize: 14, color: stock == '0' ? KanvaColors.cream : Colors.white)),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
                 child: Row(children: [
-                  Expanded(child: Text(p['price']!, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inknutAntiqua(fontSize: 12, color: Colors.white))),
-                  const Icon(Icons.local_offer, color: Colors.white, size: 16),
+                  Expanded(child: Text(p['price']!, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inknutAntiqua(fontSize: 14, color: Colors.white))),
+                  const Icon(Icons.local_offer, color: Colors.white, size: 18),
                 ]),
               ),
             ]),
