@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../widgets/three_dot_loader.dart';
 
 class KanvaColors {
   static const Color primary = Color.fromRGBO(85, 101, 175, 1);
@@ -121,8 +122,9 @@ class KButton extends StatelessWidget {
   final bool outline;
   final IconData? icon;
   final Color? color;
+  final bool busy;
 
-  const KButton({super.key, required this.label, this.onTap, this.outline = false, this.icon, this.color});
+  const KButton({super.key, required this.label, this.onTap, this.outline = false, this.icon, this.color, this.busy = false});
 
   @override
   Widget build(BuildContext context) {
@@ -133,7 +135,7 @@ class KButton extends StatelessWidget {
         width: double.infinity,
         height: 50,
         child: OutlinedButton(
-          onPressed: onTap,
+          onPressed: busy ? () {} : onTap,
           style: OutlinedButton.styleFrom(
             foregroundColor: bg,
             side: BorderSide(color: bg, width: 1.5),
@@ -154,7 +156,7 @@ class KButton extends StatelessWidget {
       width: double.infinity,
       height: 50,
       child: ElevatedButton(
-        onPressed: onTap,
+        onPressed: busy ? () {} : onTap,
         style: ElevatedButton.styleFrom(
           backgroundColor: bg,
           foregroundColor: fg,
@@ -162,13 +164,15 @@ class KButton extends StatelessWidget {
           elevation: 0,
           textStyle: GoogleFonts.inknutAntiqua(fontSize: 16, letterSpacing: 2, color: fg),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 8)],
-            Text(label),
-          ],
-        ),
+        child: busy
+            ? ThreeDotLoader(color: fg)
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 8)],
+                  Text(label),
+                ],
+              ),
       ),
     );
   }

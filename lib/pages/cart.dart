@@ -85,9 +85,12 @@ class _CartState extends State<Cart> {
                     KButton(
                       label: 'Checkout',
                       color: KanvaColors.primary,
-                      onTap: () => Navigator.push(context, MaterialPageRoute(
-                        builder: (_) => Checkout(items: _count, subtotal: _subtotal),
-                      )),
+                      onTap: () async {
+                        final placed = await Navigator.push<bool>(context, MaterialPageRoute(
+                          builder: (_) => Checkout(items: _count, subtotal: _subtotal),
+                        ));
+                        if (placed == true) _load();
+                      },
                     ),
                   ],
                 ),

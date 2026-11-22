@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/theme.dart';
+import '../services/order_service.dart';
 
 class Checkout extends StatelessWidget {
   final int items;
@@ -32,7 +33,7 @@ class Checkout extends StatelessWidget {
                 const SizedBox(height: 8),
                 _row('Total', _tsh(subtotal), valueColor: KanvaColors.primary),
                 const SizedBox(height: 16),
-                KButton(label: 'Place order', color: KanvaColors.primary, onTap: () {}),
+                const _PlaceOrderButton(),
               ],
             ),
           ),
@@ -65,4 +66,33 @@ class Checkout extends StatelessWidget {
       Text(value, style: GoogleFonts.inknutAntiqua(fontSize: 16, color: valueColor ?? KanvaColors.textDark)),
     ],
   );
+}
+
+class _PlaceOrderButton extends StatefulWidget {
+  const _PlaceOrderButton();
+
+  @override
+  State<_PlaceOrderButton> createState() => _PlaceOrderButtonState();
+}
+
+class _PlaceOrderButtonState extends State<_PlaceOrderButton> {
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return KButton(
+      label: 'Place order',
+      color: KanvaColors.primary,
+      busy: _busy,
+      onTap: () async {
+        setState(() => _busy = true);
+        try {
+          await OrderService().place();
+          if (context.mounted) Navigator.pop(context, true);
+        } finally {
+          if (mounted) setState(() => _busy = false);
+        }
+      },
+    );
+  }
 }
