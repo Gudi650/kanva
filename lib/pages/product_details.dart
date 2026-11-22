@@ -4,6 +4,7 @@ import '../theme/theme.dart';
 import '../widgets/add_item.dart';
 import '../services/favourite_service.dart';
 import '../services/cart_service.dart';
+import '../widgets/three_dot_loader.dart';
 
 class ProductDetails extends StatefulWidget {
   final Map<String, String> product;
@@ -21,6 +22,7 @@ class _ProductDetailsState extends State<ProductDetails> {
   final _favs = FavouriteService();
   final _cart = CartService();
   bool _liked = false;
+  bool _cartBusy = false;
   List<String> _sizes = [];
   List<Color> _colors = [];
 
@@ -341,11 +343,17 @@ class _ProductDetailsState extends State<ProductDetails> {
                     'Add to Cart',
                     KanvaColors.inputBg,
                     Colors.black,
-                    () {
+                    () async {
                       final id = widget.product['id'] ?? '';
-                      if (id.isEmpty) return;
-                      _cart.setQty(id, _qty);
+                      if (id.isEmpty || _cartBusy) return;
+                      setState(() => _cartBusy = true);
+                      try {
+                        await _cart.setQty(id, _qty);
+                      } finally {
+                        if (mounted) setState(() => _cartBusy = false);
+                      }
                     },
+                    busy: _cartBusy,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -382,11 +390,11 @@ class _ProductDetailsState extends State<ProductDetails> {
     ),
   );
 
-  Widget _action(String label, Color bg, Color fg, VoidCallback onTap) =>
+  Widget _action(String label, Color bg, Color fg, VoidCallback onTap, {bool busy = false}) =>
       SizedBox(
         height: 50,
         child: ElevatedButton(
-          onPressed: onTap,
+          onPressed: busy ? () {} : onTap,
           style: ElevatedButton.styleFrom(
             backgroundColor: bg,
             foregroundColor: fg,
@@ -395,14 +403,16 @@ class _ProductDetailsState extends State<ProductDetails> {
               borderRadius: BorderRadius.circular(60),
             ),
           ),
-          child: Text(
-            label,
-            style: GoogleFonts.inknutAntiqua(
-              fontSize: 14,
-              color: fg,
-              letterSpacing: 0.5,
-            ),
-          ),
+          child: busy
+              ? ThreeDotLoader(color: KanvaColors.primary)
+              : Text(
+                  label,
+                  style: GoogleFonts.inknutAntiqua(
+                    fontSize: 14,
+                    color: fg,
+                    letterSpacing: 0.5,
+                  ),
+                ),
         ),
       );
 }
