@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
-import 'shop_hub.dart';
+import 'shop_nav.dart';
 
 class CreateShop extends StatefulWidget {
   const CreateShop({super.key});
@@ -49,7 +49,7 @@ class _CreateShopState extends State<CreateShop> {
           KButton(
             label: 'Create shop',
             color: KanvaColors.primary,
-            onTap: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const ShopHub())),
+            onTap: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const ShopNav())),
           ),
         ],
       ),

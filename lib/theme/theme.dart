@@ -90,6 +90,7 @@ class KAppBar extends StatelessWidget implements PreferredSizeWidget {
       elevation: 0,
       centerTitle: true,
       iconTheme: const IconThemeData(color: KanvaColors.cream),
+      automaticallyImplyLeading: showBack,
       leading: showBack
           ? GestureDetector(
               onTap: () => Navigator.maybePop(context),
