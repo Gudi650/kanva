@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
 import 'shop_order.dart';
 
@@ -35,21 +36,21 @@ Widget shopOrderTile(BuildContext context, Map<String, Object> o) => KCard(
     amount: o['amount'] as String,
     status: o['status'] as String,
   ))),
-  child: Row(children: [
-    Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: KanvaColors.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
-      child: const Icon(Icons.receipt_long_outlined, color: KanvaColors.primary),
-    ),
-    const SizedBox(width: 12),
-    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(o['item'] as String, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: KanvaColors.textDark)),
-      Text('${o['buyer']} · ${o['amount']}', style: const TextStyle(fontSize: 12, color: KanvaColors.textLight)),
-    ])),
-    Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: (o['color'] as Color).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-      child: Text(o['status'] as String, style: TextStyle(color: o['color'] as Color, fontSize: 12, fontWeight: FontWeight.bold)),
-    ),
+  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Row(children: [
+      Expanded(child: Text(o['item'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inknutAntiqua(fontSize: 15, color: KanvaColors.textDark))),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(color: (o['color'] as Color).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+        child: Text(o['status'] as String, style: GoogleFonts.inknutAntiqua(fontSize: 11, color: o['color'] as Color)),
+      ),
+    ]),
+    const SizedBox(height: 10),
+    Row(children: [
+      const Icon(Icons.person_outline, size: 16, color: KanvaColors.textLight),
+      const SizedBox(width: 6),
+      Expanded(child: Text(o['buyer'] as String, style: GoogleFonts.inknutAntiqua(fontSize: 13, color: KanvaColors.textMid))),
+      Text(o['amount'] as String, style: GoogleFonts.inknutAntiqua(fontSize: 14, color: KanvaColors.primary)),
+    ]),
   ]),
 );

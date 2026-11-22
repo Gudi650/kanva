@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
+import 'shop_product_details.dart';
 
 class ShopProducts extends StatelessWidget {
   const ShopProducts({super.key});
 
   static const _items = [
-    {'name': 'Linen Shirt', 'price': 'Tsh 19.99', 'stock': '12'},
-    {'name': 'Denim Jacket', 'price': 'Tsh 45.00', 'stock': '4'},
-    {'name': 'Kids Tee', 'price': 'Tsh 12.00', 'stock': '0'},
-    {'name': 'Canvas Bag', 'price': 'Tsh 28.00', 'stock': '7'},
+    {'id': '1', 'name': 'Linen Shirt', 'price': '19.99', 'stock': '12', 'description': 'Light linen shirt for warm days.', 'sizes': 'S, M, L', 'colors': 'White, Cream'},
+    {'id': '2', 'name': 'Denim Jacket', 'price': '45.00', 'stock': '4', 'description': 'Classic denim jacket.', 'sizes': 'M, L', 'colors': 'Blue, Black'},
+    {'id': '3', 'name': 'Kids Tee', 'price': '12.00', 'stock': '0', 'description': 'Soft cotton tee for kids.', 'sizes': 'S, M', 'colors': 'Red, Yellow'},
+    {'id': '4', 'name': 'Canvas Bag', 'price': '28.00', 'stock': '7', 'description': 'Everyday canvas bag.', 'sizes': 'One', 'colors': 'Brown, Khaki'},
   ];
 
   @override
@@ -30,7 +31,9 @@ class ShopProducts extends StatelessWidget {
         itemBuilder: (_, i) {
           final p = _items[i];
           final stock = p['stock']!;
-          return Container(
+          return GestureDetector(
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ShopProductDetails(product: p))),
+            child: Container(
             decoration: BoxDecoration(
               color: const Color.fromRGBO(85, 101, 175, 1),
               borderRadius: const BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20)),
@@ -52,11 +55,12 @@ class ShopProducts extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
                 child: Row(children: [
-                  Expanded(child: Text(p['price']!, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inknutAntiqua(fontSize: 14, color: Colors.white))),
+                  Expanded(child: Text('Tsh ${p['price']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inknutAntiqua(fontSize: 14, color: Colors.white))),
                   const Icon(Icons.local_offer, color: Colors.white, size: 18),
                 ]),
               ),
             ]),
+          ),
           );
         },
       ),
