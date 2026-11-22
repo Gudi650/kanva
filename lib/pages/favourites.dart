@@ -89,6 +89,9 @@ class _FavouritesState extends State<Favourites> {
                           'price': price,
                           'image': 'assets/images/shirt.jpg',
                           'id': id,
+                          'shop_id': '${product['shop_id'] ?? ''}',
+                          'sizes': '${product['sizes'] ?? ''}',
+                          'colors': '${product['colors'] ?? ''}',
                         }))),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(name, style: const TextStyle(fontWeight: FontWeight.w600, color: KanvaColors.textDark)),

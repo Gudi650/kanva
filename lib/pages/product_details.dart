@@ -4,6 +4,7 @@ import '../theme/theme.dart';
 import '../widgets/add_item.dart';
 import '../services/favourite_service.dart';
 import '../services/cart_service.dart';
+import 'checkout.dart';
 import '../widgets/three_dot_loader.dart';
 
 class ProductDetails extends StatefulWidget {
@@ -362,7 +363,32 @@ class _ProductDetailsState extends State<ProductDetails> {
                     'Buy Now',
                     KanvaColors.primary,
                     KanvaColors.cream,
-                    () {},
+                    () {
+                      final p = widget.product;
+                      final id = p['id'] ?? '';
+                      final shopId = p['shop_id'] ?? '';
+                      if (id.isEmpty || shopId.isEmpty) return;
+                      final price = double.tryParse(p['price'] ?? '') ?? 0;
+                      final names = (p['colors'] ?? '')
+                          .replaceAll(RegExp(r'[\[\]{}]'), '')
+                          .split(',')
+                          .map((c) => c.trim())
+                          .where((c) => c.isNotEmpty)
+                          .toList();
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => Checkout(
+                        items: _qty,
+                        subtotal: price * _qty,
+                        line: {
+                          'product_id': id,
+                          'shop_id': shopId,
+                          'name': p['name'] ?? '',
+                          'price': '$price',
+                          'qty': '$_qty',
+                          'size': _sizes.contains(_size) ? _size.trim() : '',
+                          'color': _color < names.length ? names[_color] : '',
+                        },
+                      )));
+                    },
                   ),
                 ),
               ],

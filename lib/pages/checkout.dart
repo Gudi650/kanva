@@ -6,8 +6,9 @@ import '../services/order_service.dart';
 class Checkout extends StatelessWidget {
   final int items;
   final double subtotal;
+  final Map<String, String>? line;
 
-  const Checkout({super.key, required this.items, required this.subtotal});
+  const Checkout({super.key, required this.items, required this.subtotal, this.line});
 
   String _tsh(double v) => 'Tsh ${v.toStringAsFixed(2)}';
 
@@ -33,7 +34,7 @@ class Checkout extends StatelessWidget {
                 const SizedBox(height: 8),
                 _row('Total', _tsh(subtotal), valueColor: KanvaColors.primary),
                 const SizedBox(height: 16),
-                const _PlaceOrderButton(),
+                _PlaceOrderButton(line: line),
               ],
             ),
           ),
@@ -69,7 +70,8 @@ class Checkout extends StatelessWidget {
 }
 
 class _PlaceOrderButton extends StatefulWidget {
-  const _PlaceOrderButton();
+  final Map<String, String>? line;
+  const _PlaceOrderButton({this.line});
 
   @override
   State<_PlaceOrderButton> createState() => _PlaceOrderButtonState();
@@ -87,7 +89,20 @@ class _PlaceOrderButtonState extends State<_PlaceOrderButton> {
       onTap: () async {
         setState(() => _busy = true);
         try {
-          await OrderService().place();
+          final line = widget.line;
+          if (line == null) {
+            await OrderService().place();
+          } else {
+            await OrderService().placeOne(
+              productId: line['product_id'] ?? '',
+              shopId: line['shop_id'] ?? '',
+              name: line['name'] ?? '',
+              price: double.tryParse(line['price'] ?? '') ?? 0,
+              qty: int.tryParse(line['qty'] ?? '') ?? 1,
+              size: line['size'] ?? '',
+              color: line['color'] ?? '',
+            );
+          }
           if (context.mounted) Navigator.pop(context, true);
         } finally {
           if (mounted) setState(() => _busy = false);

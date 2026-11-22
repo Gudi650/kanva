@@ -54,6 +54,39 @@ class OrderService {
     }
   }
 
+  Future<void> placeOne({
+    required String productId,
+    required String shopId,
+    required String name,
+    required double price,
+    required int qty,
+    String size = '',
+    String color = '',
+    String address = 'Dar es Salaam, Tanzania',
+  }) async {
+    final userId = UserId.getLoggedInUserId();
+    if (userId.isEmpty) throw Exception('User is not logged in');
+    try {
+      final created = await supabase.from('orders').insert({
+        'user_id': userId,
+        'shop_id': shopId,
+        'address': address,
+        'total': price * qty,
+      }).select('id').single();
+      await supabase.from('order_items').insert({
+        'order_id': created['id'],
+        'product_id': productId,
+        'name': name,
+        'price': price,
+        'qty': qty,
+        if (size.isNotEmpty) 'size': size,
+        if (color.isNotEmpty) 'color': color,
+      });
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
+    }
+  }
+
   Future<List<Map<String, dynamic>>> getMyOrders() async {
     final userId = UserId.getLoggedInUserId();
     if (userId.isEmpty) throw Exception('User is not logged in');
