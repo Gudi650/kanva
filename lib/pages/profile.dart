@@ -152,7 +152,18 @@ class _AccountActivityState extends State<AccountActivity> {
                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: KanvaColors.textDark)),
                   const SizedBox(height: 12),
                   if (_loading)
-                    const SkeletonBar(width: 280, height: 64)
+                    KCard(
+                      padding: EdgeInsets.zero,
+                      child: Column(children: [
+                        for (var i = 0; i < 2; i++) ...[
+                          const ListTile(
+                            leading: CircleAvatar(radius: 11, backgroundColor: KanvaColors.divider),
+                            title: Align(alignment: Alignment.centerLeft, child: SkeletonBar(width: 150, height: 14)),
+                          ),
+                          if (i < 1) const Divider(height: 1, color: KanvaColors.divider),
+                        ],
+                      ]),
+                    )
                   else if (_orders.isEmpty)
                     const Text('No orders yet', style: TextStyle(fontSize: 13, color: KanvaColors.textLight))
                   else
