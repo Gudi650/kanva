@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme/theme.dart';
+import 'shop_order.dart';
 
 class ShopHub extends StatelessWidget {
   const ShopHub({super.key});
@@ -55,7 +56,12 @@ class ShopHub extends StatelessWidget {
                 ..._orders.map((o) => Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: KCard(
-                    onTap: () {},
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ShopOrder(
+                      item: o['item'] as String,
+                      buyer: o['buyer'] as String,
+                      amount: o['amount'] as String,
+                      status: o['status'] as String,
+                    ))),
                     child: Row(children: [
                       Container(
                         padding: const EdgeInsets.all(10),
