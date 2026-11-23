@@ -10,7 +10,7 @@ class ShopService {
     final userId = UserId.getLoggedInUserId();
 
     if (userId.isEmpty) throw Exception('User is not logged in');
-    
+
     try {
       await supabase.from('shops').insert({
         'owner_id': userId,
@@ -22,6 +22,7 @@ class ShopService {
     }
   }
 
+  //method to get the shop of the logged in user
   Future<Map<String, dynamic>?> getMine() async {
     final userId = UserId.getLoggedInUserId();
     if (userId.isEmpty) return null;
@@ -30,6 +31,7 @@ class ShopService {
     return rows.first;
   }
 
+  //method to get the home data of the shop
   Future<Map<String, dynamic>> home() async {
     final shop = await getMine();
     if (shop == null) return {};
@@ -51,6 +53,21 @@ class ShopService {
         'products': (products as List).length,
         'waiting': orders.where((o) => o['status'] == 'pending' || o['status'] == 'packing').toList(),
       };
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> orders() async {
+    final shop = await getMine();
+    if (shop == null) return [];
+    try {
+      final rows = await supabase
+          .from('orders')
+          .select('status,total,order_items(name),profiles(full_name)')
+          .eq('shop_id', shop['id'])
+          .order('created_at', ascending: false);
+      return List<Map<String, dynamic>>.from(rows);
     } on PostgrestException catch (e) {
       throw Exception(e.message);
     }

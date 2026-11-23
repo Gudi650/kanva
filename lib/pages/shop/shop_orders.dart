@@ -1,17 +1,50 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
+import '../../services/shop_service.dart';
+import '../../widgets/skeleton.dart';
+import '../order_details.dart';
 import 'shop_order.dart';
 
-class ShopOrders extends StatelessWidget {
+class ShopOrders extends StatefulWidget {
   const ShopOrders({super.key});
 
-  static const orders = [
-    {'item': 'Linen Shirt', 'buyer': 'Amina K.', 'amount': 'Tsh 45.00', 'status': 'Placed', 'color': KanvaColors.warning},
-    {'item': 'Kids Tee', 'buyer': 'Neema S.', 'amount': 'Tsh 18.00', 'status': 'Packing', 'color': KanvaColors.warning},
-    {'item': 'Denim Jacket', 'buyer': 'John M.', 'amount': 'Tsh 85.00', 'status': 'On the way', 'color': KanvaColors.success},
-    {'item': 'Canvas Bag', 'buyer': 'Amina K.', 'amount': 'Tsh 28.00', 'status': 'Delivered', 'color': KanvaColors.primary},
-  ];
+  @override
+  State<ShopOrders> createState() => _ShopOrdersState();
+}
+
+class _ShopOrdersState extends State<ShopOrders> {
+  List<Map<String, dynamic>> _orders = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final rows = await ShopService().orders();
+      if (mounted) setState(() { _orders = rows; _loading = false; });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Map<String, Object> _tile(Map<String, dynamic> o) {
+    final status = '${o['status'] ?? 'pending'}';
+    final items = o['order_items'];
+    final item = items is List && items.isNotEmpty && items.first is Map ? '${items.first['name'] ?? 'Order'}' : 'Order';
+    final profile = o['profiles'];
+    return {
+      'item': item,
+      'buyer': profile is Map ? '${profile['full_name'] ?? ''}' : '',
+      'amount': orderTsh(o['total']),
+      'status': orderStageLabel(status),
+      'color': orderStageColor(status),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,12 +52,32 @@ class ShopOrders extends StatelessWidget {
     return Scaffold(
       backgroundColor: KanvaColors.background,
       appBar: const KAppBar(title: 'Orders', showBack: false),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(20, 16, 20, bottom + 88),
-        children: [
-          for (final o in orders) Padding(padding: const EdgeInsets.only(bottom: 10), child: shopOrderTile(context, o)),
-        ],
-      ),
+      body: _loading
+          ? ListView(
+              padding: EdgeInsets.fromLTRB(20, 16, 20, bottom + 88),
+              children: [
+                KCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(children: [
+                    for (var i = 0; i < 4; i++) ...[
+                      const ListTile(
+                        leading: CircleAvatar(radius: 11, backgroundColor: KanvaColors.divider),
+                        title: Align(alignment: Alignment.centerLeft, child: SkeletonBar(width: 150, height: 14)),
+                      ),
+                      if (i < 3) const Divider(height: 1, color: KanvaColors.divider),
+                    ],
+                  ]),
+                ),
+              ],
+            )
+          : _orders.isEmpty
+              ? const Center(child: Text('No orders yet', style: TextStyle(fontSize: 13, color: KanvaColors.textLight)))
+              : ListView(
+                  padding: EdgeInsets.fromLTRB(20, 16, 20, bottom + 88),
+                  children: [
+                    for (final o in _orders) Padding(padding: const EdgeInsets.only(bottom: 10), child: shopOrderTile(context, _tile(o))),
+                  ],
+                ),
     );
   }
 }
