@@ -22,4 +22,38 @@ class ShopService {
     }
   }
 
+  Future<Map<String, dynamic>?> getMine() async {
+    final userId = UserId.getLoggedInUserId();
+    if (userId.isEmpty) return null;
+    final rows = await supabase.from('shops').select().eq('owner_id', userId).limit(1);
+    if (rows.isEmpty) return null;
+    return rows.first;
+  }
+
+  Future<Map<String, dynamic>> home() async {
+    final shop = await getMine();
+    if (shop == null) return {};
+    try {
+      final orders = List<Map<String, dynamic>>.from(await supabase
+          .from('orders')
+          .select('status,total,order_items(name),profiles(full_name)')
+          .eq('shop_id', shop['id'])
+          .order('created_at', ascending: false));
+      final products = await supabase.from('products').select('id').eq('shop_id', shop['id']);
+      var revenue = 0.0;
+      for (final o in orders) {
+        revenue += double.tryParse('${o['total']}') ?? 0;
+      }
+      return {
+        'shop': shop,
+        'orders': orders.length,
+        'revenue': revenue,
+        'products': (products as List).length,
+        'waiting': orders.where((o) => o['status'] == 'pending' || o['status'] == 'packing').toList(),
+      };
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
+    }
+  }
+
 }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../theme/theme.dart';
 import 'logout.dart';
 import 'shop/create_shop.dart';
+import 'shop/shop_nav.dart';
+import '../services/shop_service.dart';
 import '../services/profile_service.dart';
 import '../services/order_service.dart';
 import 'order_details.dart';
@@ -138,7 +140,13 @@ class _AccountActivityState extends State<AccountActivity> {
                   const SizedBox(height: 12),
                   KCard(
                     padding: EdgeInsets.zero,
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateShop())),
+                    onTap: () async {
+                      final shop = await ShopService().getMine();
+                      if (!context.mounted) return;
+                      Navigator.push(context, MaterialPageRoute(
+                        builder: (_) => shop == null ? const CreateShop() : const ShopNav(),
+                      ));
+                    },
                     child: const ListTile(
                       leading: Icon(Icons.storefront_outlined, color: KanvaColors.primary),
                       title: Text('My shop', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: KanvaColors.textDark)),

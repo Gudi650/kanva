@@ -58,7 +58,9 @@ class _CreateShopState extends State<CreateShop> {
               if (name.isEmpty || location.isEmpty || _busy) return;
               setState(() => _busy = true);
               try {
+                
                 await ShopService().createShop(name, location);
+
                 if (mounted) {
                   Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const ShopNav()));
                 }
