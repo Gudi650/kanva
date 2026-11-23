@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
+import '../../services/shop_service.dart';
 import 'shop_nav.dart';
 
 class CreateShop extends StatefulWidget {
@@ -13,6 +14,7 @@ class CreateShop extends StatefulWidget {
 class _CreateShopState extends State<CreateShop> {
   final _name = TextEditingController();
   final _location = TextEditingController();
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -49,7 +51,25 @@ class _CreateShopState extends State<CreateShop> {
           KButton(
             label: 'Create shop',
             color: KanvaColors.primary,
-            onTap: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const ShopNav())),
+            busy: _busy,
+            onTap: () async {
+              final name = _name.text.trim();
+              final location = _location.text.trim();
+              if (name.isEmpty || location.isEmpty || _busy) return;
+              setState(() => _busy = true);
+              try {
+                await ShopService().createShop(name, location);
+                if (mounted) {
+                  Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const ShopNav()));
+                }
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+                }
+              } finally {
+                if (mounted) setState(() => _busy = false);
+              }
+            },
           ),
         ],
       ),
