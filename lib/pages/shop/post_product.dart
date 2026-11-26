@@ -1,0 +1,90 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../../theme/theme.dart';
+
+class PostProduct extends StatefulWidget {
+  const PostProduct({super.key});
+
+  @override
+  State<PostProduct> createState() => _PostProductState();
+}
+
+class _PostProductState extends State<PostProduct> {
+  static const _categories = ['Men', 'Women', 'Kids', 'Accessories'];
+  final _name = TextEditingController();
+  final _price = TextEditingController();
+  final _stock = TextEditingController();
+  final _sizes = TextEditingController();
+  final _colors = TextEditingController();
+  final _desc = TextEditingController();
+  String _category = 'Men';
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _price.dispose();
+    _stock.dispose();
+    _sizes.dispose();
+    _colors.dispose();
+    _desc.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return Scaffold(
+      backgroundColor: KanvaColors.background,
+      appBar: const KAppBar(title: 'Post product'),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(20, 20, 20, bottom + 24),
+        children: [
+          _field(_name, 'Product name', Icons.checkroom_outlined),
+          const SizedBox(height: 12),
+          _field(_price, 'Price', Icons.local_offer_outlined, TextInputType.number),
+          const SizedBox(height: 12),
+          _field(_stock, 'Stock', Icons.inventory_2_outlined, TextInputType.number),
+          const SizedBox(height: 16),
+          Text('Category', style: GoogleFonts.inknutAntiqua(fontSize: 13, color: KanvaColors.textMid)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final c in _categories)
+              GestureDetector(
+                onTap: () => setState(() => _category = c),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: _category == c ? KanvaColors.primary : KanvaColors.inputBg,
+                    borderRadius: BorderRadius.circular(60),
+                  ),
+                  child: Text(c, style: GoogleFonts.inknutAntiqua(fontSize: 12, color: _category == c ? KanvaColors.cream : KanvaColors.textDark)),
+                ),
+              ),
+          ]),
+          const SizedBox(height: 16),
+          _field(_sizes, 'Sizes, separated by commas', Icons.straighten),
+          const SizedBox(height: 12),
+          _field(_colors, 'Colors, separated by commas', Icons.palette_outlined),
+          const SizedBox(height: 12),
+          _field(_desc, 'Description', Icons.notes_outlined),
+          const SizedBox(height: 24),
+          KButton(label: 'Post product', color: KanvaColors.primary, onTap: () {}),
+        ],
+      ),
+    );
+  }
+
+  Widget _field(TextEditingController c, String hint, IconData icon, [TextInputType? type]) => TextField(
+    controller: c,
+    keyboardType: type,
+    style: GoogleFonts.inknutAntiqua(fontSize: 14, color: KanvaColors.textDark),
+    decoration: InputDecoration(
+      hintText: hint,
+      hintStyle: GoogleFonts.inknutAntiqua(fontSize: 13, color: KanvaColors.textLight),
+      prefixIcon: Icon(icon, color: KanvaColors.primary),
+      filled: true,
+      fillColor: KanvaColors.inputBg,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(60), borderSide: BorderSide.none),
+    ),
+  );
+}

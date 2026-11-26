@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
 import 'shop_product_details.dart';
+import 'post_product.dart';
 
 class ShopProducts extends StatelessWidget {
   const ShopProducts({super.key});
@@ -18,7 +19,21 @@ class ShopProducts extends StatelessWidget {
     final bottom = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
       backgroundColor: KanvaColors.background,
-      appBar: const KAppBar(title: 'Products', showBack: false),
+      appBar: KAppBar(
+        title: 'Products',
+        showBack: false,
+        actions: [
+          GestureDetector(
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PostProduct())),
+            child: Container(
+              margin: const EdgeInsets.only(right: 12),
+              width: 36, height: 36,
+              decoration: const BoxDecoration(color: KanvaColors.cream, shape: BoxShape.circle),
+              child: const Icon(Icons.add, color: KanvaColors.primary, size: 20),
+            ),
+          ),
+        ],
+      ),
       body: GridView.builder(
         padding: EdgeInsets.fromLTRB(12, 12, 12, bottom + 88),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
