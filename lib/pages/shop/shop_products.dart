@@ -1,18 +1,46 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
+import '../../services/shop_service.dart';
+import '../../widgets/skeleton.dart';
 import 'shop_product_details.dart';
 import 'post_product.dart';
 
-class ShopProducts extends StatelessWidget {
+class ShopProducts extends StatefulWidget {
   const ShopProducts({super.key});
 
-  static const _items = [
-    {'id': '1', 'name': 'Linen Shirt', 'price': '19.99', 'stock': '12', 'description': 'Light linen shirt for warm days.', 'sizes': 'S, M, L', 'colors': 'White, Cream'},
-    {'id': '2', 'name': 'Denim Jacket', 'price': '45.00', 'stock': '4', 'description': 'Classic denim jacket.', 'sizes': 'M, L', 'colors': 'Blue, Black'},
-    {'id': '3', 'name': 'Kids Tee', 'price': '12.00', 'stock': '0', 'description': 'Soft cotton tee for kids.', 'sizes': 'S, M', 'colors': 'Red, Yellow'},
-    {'id': '4', 'name': 'Canvas Bag', 'price': '28.00', 'stock': '7', 'description': 'Everyday canvas bag.', 'sizes': 'One', 'colors': 'Brown, Khaki'},
-  ];
+  @override
+  State<ShopProducts> createState() => _ShopProductsState();
+}
+
+class _ShopProductsState extends State<ShopProducts> {
+  List<Map<String, dynamic>> _items = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final rows = await ShopService().products();
+      if (mounted) setState(() { _items = rows; _loading = false; });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Map<String, String> _text(Map<String, dynamic> row) => {
+    'id': '${row['id'] ?? ''}',
+    'name': '${row['name'] ?? ''}',
+    'price': '${row['price'] ?? ''}',
+    'stock': '${row['stock'] ?? '0'}',
+    'description': '${row['description'] ?? ''}',
+    'sizes': row['sizes'] is List ? (row['sizes'] as List).join(', ') : '${row['sizes'] ?? ''}',
+    'colors': row['colors'] is List ? (row['colors'] as List).join(', ') : '${row['colors'] ?? ''}',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +52,10 @@ class ShopProducts extends StatelessWidget {
         showBack: false,
         actions: [
           GestureDetector(
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PostProduct())),
+            onTap: () async {
+              final posted = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const PostProduct()));
+              if (posted == true) _load();
+            },
             child: Container(
               margin: const EdgeInsets.only(right: 12),
               width: 36, height: 36,
@@ -34,7 +65,11 @@ class ShopProducts extends StatelessWidget {
           ),
         ],
       ),
-      body: GridView.builder(
+      body: _loading
+          ? const Padding(padding: EdgeInsets.all(20), child: SkeletonBar(width: 280, height: 180))
+          : _items.isEmpty
+              ? const Center(child: Text('No products yet', style: TextStyle(fontSize: 13, color: KanvaColors.textLight)))
+              : GridView.builder(
         padding: EdgeInsets.fromLTRB(12, 12, 12, bottom + 88),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
@@ -44,7 +79,7 @@ class ShopProducts extends StatelessWidget {
         ),
         itemCount: _items.length,
         itemBuilder: (_, i) {
-          final p = _items[i];
+          final p = _text(_items[i]);
           final stock = p['stock']!;
           return GestureDetector(
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ShopProductDetails(product: p))),

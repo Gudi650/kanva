@@ -73,6 +73,49 @@ class ShopService {
     }
   }
 
+  List<String> _parts(String raw) =>
+      raw.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+
+  Future<void> postProduct({
+    required String name,
+    required double price,
+    required int stock,
+    required String category,
+    required String sizes,
+    required String colors,
+    required String description,
+  }) async {
+    final shop = await getMine();
+    if (shop == null) throw Exception('Create a shop first');
+    try {
+      final cat = await supabase.from('categories').select('id').eq('name', category).maybeSingle();
+      if (cat == null) throw Exception('Category not found');
+      await supabase.from('products').insert({
+        'shop_id': shop['id'],
+        'category_id': cat['id'],
+        'name': name,
+        'price': price,
+        'stock': stock,
+        'description': description,
+        'sizes': _parts(sizes),
+        'colors': _parts(colors),
+      });
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> products() async {
+    final shop = await getMine();
+    if (shop == null) return [];
+    try {
+      final rows = await supabase.from('products').select().eq('shop_id', shop['id']);
+      return List<Map<String, dynamic>>.from(rows);
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
+    }
+  }
+
   Future<void> setStatus(String orderId, String status) async {
     try {
       await supabase.from('orders').update({'status': status}).eq('id', orderId);

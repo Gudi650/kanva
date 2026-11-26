@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
+import '../../services/shop_service.dart';
 
 class PostProduct extends StatefulWidget {
   const PostProduct({super.key});
@@ -18,6 +19,7 @@ class _PostProductState extends State<PostProduct> {
   final _colors = TextEditingController();
   final _desc = TextEditingController();
   String _category = 'Men';
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -68,7 +70,33 @@ class _PostProductState extends State<PostProduct> {
           const SizedBox(height: 12),
           _field(_desc, 'Description', Icons.notes_outlined),
           const SizedBox(height: 24),
-          KButton(label: 'Post product', color: KanvaColors.primary, onTap: () {}),
+          KButton(
+            label: 'Post product',
+            color: KanvaColors.primary,
+            busy: _busy,
+            onTap: () async {
+              final name = _name.text.trim();
+              final price = double.tryParse(_price.text.trim());
+              if (name.isEmpty || price == null || _busy) return;
+              setState(() => _busy = true);
+              try {
+                await ShopService().postProduct(
+                  name: name,
+                  price: price,
+                  stock: int.tryParse(_stock.text.trim()) ?? 0,
+                  category: _category,
+                  sizes: _sizes.text,
+                  colors: _colors.text,
+                  description: _desc.text.trim(),
+                );
+                if (mounted) Navigator.pop(context, true);
+              } catch (e) {
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+              } finally {
+                if (mounted) setState(() => _busy = false);
+              }
+            },
+          ),
         ],
       ),
     );
