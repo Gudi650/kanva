@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
 import '../../services/shop_service.dart';
+import '../../widgets/app_error.dart';
 
 class PostProduct extends StatefulWidget {
   const PostProduct({super.key});
@@ -91,7 +92,7 @@ class _PostProductState extends State<PostProduct> {
                 );
                 if (mounted) Navigator.pop(context, true);
               } catch (e) {
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+                if (mounted) showAppError(context, e);
               } finally {
                 if (mounted) setState(() => _busy = false);
               }

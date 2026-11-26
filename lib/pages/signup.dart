@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:untitled1/pages/signin.dart';
 import '../services/auth_service.dart';
 import '../widgets/three_dot_loader.dart';
+import '../widgets/app_error.dart';
 
 class Signup extends StatefulWidget {
   const Signup({super.key});
@@ -314,9 +315,7 @@ class _SignupState extends State<Signup> {
                                 onPressed: _busy ? () {} : () async {
                                   final phone = _tzPhone(_phone.text);
                                   if (phone == null) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Enter a valid Tanzania phone number')),
-                                    );
+                                    showAppError(context, 'Enter a valid Tanzania phone number');
                                     return;
                                   }
                                   setState(() => _busy = true);

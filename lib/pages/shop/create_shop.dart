@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
 import '../../services/shop_service.dart';
+import '../../widgets/app_error.dart';
 import 'shop_nav.dart';
 
 class CreateShop extends StatefulWidget {
@@ -58,7 +59,7 @@ class _CreateShopState extends State<CreateShop> {
               if (name.isEmpty || location.isEmpty || _busy) return;
               setState(() => _busy = true);
               try {
-                
+
                 await ShopService().createShop(name, location);
 
                 if (mounted) {
@@ -66,7 +67,7 @@ class _CreateShopState extends State<CreateShop> {
                 }
               } catch (e) {
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+                  showAppError(context, e);
                 }
               } finally {
                 if (mounted) setState(() => _busy = false);

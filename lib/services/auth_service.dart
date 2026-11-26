@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../pages/homepage.dart';
 import '../pages/signin.dart';
 import '../widgets/navigationBar.dart';
+import '../widgets/app_error.dart';
 
 class AuthService {
 
@@ -33,31 +34,23 @@ class AuthService {
           Navigator.push(context, MaterialPageRoute(builder: (context) => Homepage()));
 
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to sign up')),
-          );
+          showAppError(context, 'Failed to sign up');
         }
       }
 
     } on PostgrestException catch (e) {
       if(context.mounted){
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
+        showAppError(context, e);
       }
     }
     on AuthException catch (e) {
       if(context.mounted){
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
+        showAppError(context, e);
       }
     }
     catch (e) {
       if(context.mounted){
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
+        showAppError(context, e);
       }
     }
   }
@@ -84,31 +77,23 @@ class AuthService {
         if(user != null){
           Navigator.push(context, MaterialPageRoute(builder: (context) => const Navigation()));
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to sign in')),
-          );
+          showAppError(context, 'Failed to sign in');
         }
       }
     }
     on PostgrestException catch (e) {
       if(context.mounted){
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
+        showAppError(context, e);
       }
     }
     on AuthException catch (e) {
       if(context.mounted){
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
+        showAppError(context, e);
       }
     }
     catch (e) {
       if(context.mounted){
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
+        showAppError(context, e);
       }
     }
   }
@@ -128,23 +113,17 @@ class AuthService {
     }
     on PostgrestException catch (e) {
       if(context.mounted){
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
+        showAppError(context, e);
       }
     }
     on AuthException catch (e) {
       if(context.mounted){
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
+        showAppError(context, e);
       }
     }
     catch (e) {
       if(context.mounted){
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
+        showAppError(context, e);
       }
     }
   }

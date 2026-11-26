@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
 import '../../services/shop_service.dart';
+import '../../widgets/app_error.dart';
 import '../../widgets/add_item.dart';
 import '../product_details.dart';
 
@@ -121,7 +122,7 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
       );
       if (mounted) setState(() => _edit = false);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      if (mounted) showAppError(context, e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -135,7 +136,7 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
       await ShopService().setHidden(widget.product['id'] ?? '', next);
       if (mounted) setState(() => _hidden = next);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      if (mounted) showAppError(context, e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
