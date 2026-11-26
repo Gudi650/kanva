@@ -38,7 +38,7 @@ class ShopService {
     try {
       final orders = List<Map<String, dynamic>>.from(await supabase
           .from('orders')
-          .select('status,total,order_items(name),profiles(full_name)')
+          .select('id,status,total,address,order_items(name,qty,price,size,color),profiles(full_name)')
           .eq('shop_id', shop['id'])
           .order('created_at', ascending: false));
       final products = await supabase.from('products').select('id').eq('shop_id', shop['id']);
@@ -64,10 +64,18 @@ class ShopService {
     try {
       final rows = await supabase
           .from('orders')
-          .select('status,total,order_items(name),profiles(full_name)')
+          .select('id,status,total,address,order_items(name,qty,price,size,color),profiles(full_name)')
           .eq('shop_id', shop['id'])
           .order('created_at', ascending: false);
       return List<Map<String, dynamic>>.from(rows);
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
+    }
+  }
+
+  Future<void> setStatus(String orderId, String status) async {
+    try {
+      await supabase.from('orders').update({'status': status}).eq('id', orderId);
     } on PostgrestException catch (e) {
       throw Exception(e.message);
     }

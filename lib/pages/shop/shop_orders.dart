@@ -32,20 +32,6 @@ class _ShopOrdersState extends State<ShopOrders> {
     }
   }
 
-  Map<String, Object> _tile(Map<String, dynamic> o) {
-    final status = '${o['status'] ?? 'pending'}';
-    final items = o['order_items'];
-    final item = items is List && items.isNotEmpty && items.first is Map ? '${items.first['name'] ?? 'Order'}' : 'Order';
-    final profile = o['profiles'];
-    return {
-      'item': item,
-      'buyer': profile is Map ? '${profile['full_name'] ?? ''}' : '',
-      'amount': orderTsh(o['total']),
-      'status': orderStageLabel(status),
-      'color': orderStageColor(status),
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
@@ -75,35 +61,41 @@ class _ShopOrdersState extends State<ShopOrders> {
               : ListView(
                   padding: EdgeInsets.fromLTRB(20, 16, 20, bottom + 88),
                   children: [
-                    for (final o in _orders) Padding(padding: const EdgeInsets.only(bottom: 10), child: shopOrderTile(context, _tile(o))),
+                    for (final o in _orders) Padding(padding: const EdgeInsets.only(bottom: 10), child: shopOrderTile(context, o, onChanged: _load)),
                   ],
                 ),
     );
   }
 }
 
-Widget shopOrderTile(BuildContext context, Map<String, Object> o) => KCard(
-  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ShopOrder(
-    item: o['item'] as String,
-    buyer: o['buyer'] as String,
-    amount: o['amount'] as String,
-    status: o['status'] as String,
-  ))),
+Widget shopOrderTile(BuildContext context, Map<String, dynamic> o, {VoidCallback? onChanged}) {
+  final status = '${o['status'] ?? 'pending'}';
+  final items = o['order_items'];
+  final item = items is List && items.isNotEmpty && items.first is Map ? '${items.first['name'] ?? 'Order'}' : 'Order';
+  final profile = o['profiles'];
+  final buyer = profile is Map ? '${profile['full_name'] ?? ''}' : '';
+  final color = orderStageColor(status);
+  return KCard(
+  onTap: () async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => ShopOrder(order: o)));
+    onChanged?.call();
+  },
   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Row(children: [
-      Expanded(child: Text(o['item'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inknutAntiqua(fontSize: 15, color: KanvaColors.textDark))),
+      Expanded(child: Text(item, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inknutAntiqua(fontSize: 15, color: KanvaColors.textDark))),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: (o['color'] as Color).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-        child: Text(o['status'] as String, style: GoogleFonts.inknutAntiqua(fontSize: 11, color: o['color'] as Color)),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+        child: Text(orderStageLabel(status), style: GoogleFonts.inknutAntiqua(fontSize: 11, color: color)),
       ),
     ]),
     const SizedBox(height: 10),
     Row(children: [
       const Icon(Icons.person_outline, size: 16, color: KanvaColors.textLight),
       const SizedBox(width: 6),
-      Expanded(child: Text(o['buyer'] as String, style: GoogleFonts.inknutAntiqua(fontSize: 13, color: KanvaColors.textMid))),
-      Text(o['amount'] as String, style: GoogleFonts.inknutAntiqua(fontSize: 14, color: KanvaColors.primary)),
+      Expanded(child: Text(buyer, style: GoogleFonts.inknutAntiqua(fontSize: 13, color: KanvaColors.textMid))),
+      Text(orderTsh(o['total']), style: GoogleFonts.inknutAntiqua(fontSize: 14, color: KanvaColors.primary)),
     ]),
   ]),
-);
+  );
+}

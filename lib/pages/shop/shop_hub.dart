@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../theme/theme.dart';
 import '../../services/shop_service.dart';
 import '../../widgets/skeleton.dart';
-import '../order_details.dart';
 import 'shop_orders.dart';
 
 class ShopHub extends StatefulWidget {
@@ -90,7 +89,11 @@ class _ShopHubState extends State<ShopHub> {
                     ? const Text('No orders need action', style: TextStyle(fontSize: 13, color: KanvaColors.textLight))
                     : Column(children: [
                         for (final raw in waiting)
-                          Padding(padding: const EdgeInsets.only(bottom: 10), child: shopOrderTile(context, _tile(raw))),
+                          if (raw is Map)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: shopOrderTile(context, Map<String, dynamic>.from(raw), onChanged: _load),
+                            ),
                       ]),
           ),
         ],
@@ -98,21 +101,6 @@ class _ShopHubState extends State<ShopHub> {
     );
   }
 
-  Map<String, Object> _tile(dynamic raw) {
-    final o = raw is Map ? raw : const {};
-    final status = '${o['status'] ?? 'pending'}';
-    final items = o['order_items'];
-    final item = items is List && items.isNotEmpty && items.first is Map ? '${items.first['name'] ?? 'Order'}' : 'Order';
-    final profile = o['profiles'];
-    final buyer = profile is Map ? '${profile['full_name'] ?? ''}' : '';
-    return {
-      'item': item,
-      'buyer': buyer,
-      'amount': orderTsh(o['total']),
-      'status': orderStageLabel(status),
-      'color': orderStageColor(status),
-    };
-  }
 }
 
 class _Stat extends StatelessWidget {
