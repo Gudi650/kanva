@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
+import '../../services/shop_service.dart';
 import '../../widgets/add_item.dart';
 import '../product_details.dart';
 
@@ -19,8 +20,15 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
   late final _sizes = TextEditingController(text: widget.product['sizes']);
   late final _colors = TextEditingController(text: widget.product['colors']);
   late int _stock = int.tryParse(widget.product['stock'] ?? '') ?? 0;
-  bool _hidden = false;
+  late bool _hidden;
   bool _edit = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _hidden = widget.product['hidden'] == 'true';
+  }
 
   @override
   void dispose() {
@@ -69,10 +77,11 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
           KButton(
             label: _edit ? 'Save' : 'Edit',
             color: KanvaColors.primary,
-            onTap: () => setState(() => _edit = !_edit),
+            busy: _busy,
+            onTap: _save,
           ),
           const SizedBox(height: 12),
-          KButton(label: _hidden ? 'Show in shop' : 'Hide from shop', onTap: () => setState(() => _hidden = !_hidden)),
+          KButton(label: _hidden ? 'Show in shop' : 'Hide from shop', busy: _busy, onTap: _toggleHidden),
           const SizedBox(height: 12),
           KButton(
             label: 'Preview',
@@ -90,6 +99,46 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
         ],
       ),
     );
+  }
+
+  Future<void> _save() async {
+    if (!_edit) {
+      setState(() => _edit = true);
+      return;
+    }
+    final price = double.tryParse(_price.text.trim());
+    if (_name.text.trim().isEmpty || price == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await ShopService().updateProduct(
+        id: widget.product['id'] ?? '',
+        name: _name.text.trim(),
+        price: price,
+        stock: _stock,
+        sizes: _sizes.text,
+        colors: _colors.text,
+        description: _desc.text.trim(),
+      );
+      if (mounted) setState(() => _edit = false);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _toggleHidden() async {
+    if (_busy) return;
+    final next = !_hidden;
+    setState(() => _busy = true);
+    try {
+      await ShopService().setHidden(widget.product['id'] ?? '', next);
+      if (mounted) setState(() => _hidden = next);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Widget _row(String label, Widget value) => KCard(child: Row(

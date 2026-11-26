@@ -26,7 +26,11 @@ class _ShopProductsState extends State<ShopProducts> {
   Future<void> _load() async {
     try {
       final rows = await ShopService().products();
-      if (mounted) setState(() { _items = rows; _loading = false; });
+      if (mounted)
+        setState(() {
+          _items = rows;
+          _loading = false;
+        });
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
@@ -38,8 +42,13 @@ class _ShopProductsState extends State<ShopProducts> {
     'price': '${row['price'] ?? ''}',
     'stock': '${row['stock'] ?? '0'}',
     'description': '${row['description'] ?? ''}',
-    'sizes': row['sizes'] is List ? (row['sizes'] as List).join(', ') : '${row['sizes'] ?? ''}',
-    'colors': row['colors'] is List ? (row['colors'] as List).join(', ') : '${row['colors'] ?? ''}',
+    'sizes': row['sizes'] is List
+        ? (row['sizes'] as List).join(', ')
+        : '${row['sizes'] ?? ''}',
+    'colors': row['colors'] is List
+        ? (row['colors'] as List).join(', ')
+        : '${row['colors'] ?? ''}',
+    'hidden': '${row['hidden'] ?? false}',
   };
 
   @override
@@ -53,67 +62,144 @@ class _ShopProductsState extends State<ShopProducts> {
         actions: [
           GestureDetector(
             onTap: () async {
-              final posted = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const PostProduct()));
+              final posted = await Navigator.push<bool>(
+                context,
+                MaterialPageRoute(builder: (_) => const PostProduct()),
+              );
               if (posted == true) _load();
             },
             child: Container(
               margin: const EdgeInsets.only(right: 12),
-              width: 36, height: 36,
-              decoration: const BoxDecoration(color: KanvaColors.cream, shape: BoxShape.circle),
-              child: const Icon(Icons.add, color: KanvaColors.primary, size: 20),
+              width: 36,
+              height: 36,
+              decoration: const BoxDecoration(
+                color: KanvaColors.cream,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.add,
+                color: KanvaColors.primary,
+                size: 20,
+              ),
             ),
           ),
         ],
       ),
       body: _loading
-          ? const Padding(padding: EdgeInsets.all(20), child: SkeletonBar(width: 280, height: 180))
+          ? const Padding(
+              padding: EdgeInsets.all(20),
+              child: SkeletonBar(width: 280, height: 180),
+            )
           : _items.isEmpty
-              ? const Center(child: Text('No products yet', style: TextStyle(fontSize: 13, color: KanvaColors.textLight)))
-              : GridView.builder(
-        padding: EdgeInsets.fromLTRB(12, 12, 12, bottom + 88),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 0.78,
-        ),
-        itemCount: _items.length,
-        itemBuilder: (_, i) {
-          final p = _text(_items[i]);
-          final stock = p['stock']!;
-          return GestureDetector(
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ShopProductDetails(product: p))),
-            child: Container(
-            decoration: BoxDecoration(
-              color: const Color.fromRGBO(85, 101, 175, 1),
-              borderRadius: const BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20)),
-              border: Border.all(color: Colors.black, width: 0.1),
+          ? const Center(
+              child: Text(
+                'No products yet',
+                style: TextStyle(fontSize: 13, color: KanvaColors.textLight),
+              ),
+            )
+          : GridView.builder(
+              padding: EdgeInsets.fromLTRB(12, 12, 12, bottom + 88),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 0.78,
+              ),
+              itemCount: _items.length,
+              itemBuilder: (_, i) {
+                final p = _text(_items[i]);
+                final stock = p['stock']!;
+                return GestureDetector(
+                  onTap: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ShopProductDetails(product: p),
+                      ),
+                    );
+                    _load();
+                  },
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: const Color.fromRGBO(85, 101, 175, 1),
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(20),
+                        topRight: Radius.circular(20),
+                      ),
+                      border: Border.all(color: Colors.black, width: 0.1),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ClipRRect(
+                          borderRadius: const BorderRadius.only(
+                            topLeft: Radius.circular(20),
+                            topRight: Radius.circular(20),
+                          ),
+                          child: Image.asset(
+                            'assets/images/shirt.jpg',
+                            height: 140,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
+                          child: Text(
+                            p['name']!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inknutAntiqua(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                              letterSpacing: 1,
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text(
+                            stock == '0' ? 'Out of stock' : '$stock in stock',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inknutAntiqua(
+                              fontSize: 14,
+                              color: stock == '0'
+                                  ? KanvaColors.cream
+                                  : Colors.white,
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Tsh ${p['price']}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inknutAntiqua(
+                                    fontSize: 14,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                              const Icon(
+                                Icons.local_offer,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              ClipRRect(
-                borderRadius: const BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20)),
-                child: Image.asset('assets/images/shirt.jpg', height: 140, width: double.infinity, fit: BoxFit.cover),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
-                child: Text(p['name']!, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inknutAntiqua(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 1)),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(stock == '0' ? 'Out of stock' : '$stock in stock', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inknutAntiqua(fontSize: 14, color: stock == '0' ? KanvaColors.cream : Colors.white)),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
-                child: Row(children: [
-                  Expanded(child: Text('Tsh ${p['price']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inknutAntiqua(fontSize: 14, color: Colors.white))),
-                  const Icon(Icons.local_offer, color: Colors.white, size: 18),
-                ]),
-              ),
-            ]),
-          ),
-          );
-        },
-      ),
     );
   }
 }

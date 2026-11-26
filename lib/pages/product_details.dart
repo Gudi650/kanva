@@ -103,10 +103,10 @@ class _ProductDetailsState extends State<ProductDetails> {
                   fit: StackFit.expand,
                   children: [
                     Image.asset(
-                      p['image'] ?? 'assets/images/shirt.jpg',
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        color: KanvaColors.inputBg,
+              p['image'] ?? 'assets/images/shirt.jpg',
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Container(
+                color: KanvaColors.inputBg,
                         child: const Icon(
                           Icons.checkroom,
                           size: 64,
@@ -176,7 +176,7 @@ class _ProductDetailsState extends State<ProductDetails> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+          const SizedBox(height: 8),
                       Row(
                         children: [
                           const Icon(
@@ -237,11 +237,11 @@ class _ProductDetailsState extends State<ProductDetails> {
 
                           //displaying the sizes of the product
                           ..._sizes.map((s) {
-                            final sel = _size == s;
-                            return Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: GestureDetector(
-                                onTap: () => setState(() => _size = s),
+              final sel = _size == s;
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: GestureDetector(
+                  onTap: () => setState(() => _size = s),
                                 child: CircleAvatar(
                                   radius: 16,
                                   backgroundColor: sel
@@ -442,6 +442,6 @@ class _ProductDetailsState extends State<ProductDetails> {
                     letterSpacing: 0.5,
                   ),
                 ),
-        ),
-      );
+    ),
+  );
 }
