@@ -21,7 +21,23 @@ class Checkout extends StatelessWidget {
       body: ListView(
         padding: EdgeInsets.fromLTRB(20, 16, 20, bottom + 24),
         children: [
-          _card('Delivery', Icons.location_on_outlined, 'Home', 'Dar es Salaam, Tanzania'),
+          KCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _cardRow(Icons.location_on_outlined, 'Delivery', 'Home', 'Dar es Salaam, Tanzania'),
+              const SizedBox(height: 10),
+              TextButton.icon(
+                onPressed: () {},
+                style: TextButton.styleFrom(
+                  backgroundColor: KanvaColors.cream,
+                  foregroundColor: KanvaColors.primary,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(60)),
+                ),
+                icon: const Icon(Icons.my_location, size: 16),
+                label: Text('My location', style: GoogleFonts.inknutAntiqua(fontSize: 12)),
+              ),
+            ]),
+          ),
           const SizedBox(height: 12),
           _card('Payment', Icons.payments_outlined, 'Cash on delivery', 'Pay when it arrives'),
           const SizedBox(height: 12),
@@ -44,7 +60,10 @@ class Checkout extends StatelessWidget {
   }
 
   Widget _card(String title, IconData icon, String line, String sub) => KCard(
-    child: Row(children: [
+    child: _cardRow(icon, title, line, sub),
+  );
+
+  Widget _cardRow(IconData icon, String title, String line, String sub) => Row(children: [
       Container(
         width: 44, height: 44,
         decoration: const BoxDecoration(color: KanvaColors.cream, shape: BoxShape.circle),
@@ -57,8 +76,7 @@ class Checkout extends StatelessWidget {
         Text(sub, style: GoogleFonts.inknutAntiqua(fontSize: 12, color: KanvaColors.textMid)),
       ])),
       const Icon(Icons.chevron_right, color: KanvaColors.textLight),
-    ]),
-  );
+    ]);
 
   Widget _row(String label, String value, {Color? valueColor}) => Row(
     mainAxisAlignment: MainAxisAlignment.spaceBetween,
