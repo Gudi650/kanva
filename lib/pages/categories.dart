@@ -136,7 +136,14 @@ class _CategoryItemsState extends State<_CategoryItems> {
     return Scaffold(
       backgroundColor: KanvaColors.background,
       appBar: const KAppBar(title: 'Kanva'),
-      body: ListView(
+      body: RefreshIndicator(
+        color: KanvaColors.primary,
+        onRefresh: () async {
+          setState(() => products = productsService.getProductsByCategory(widget.name));
+          await products;
+        },
+        child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
         
         children: [
@@ -229,6 +236,7 @@ class _CategoryItemsState extends State<_CategoryItems> {
             },
           ),
         ],
+        ),
       ),
     );
   }

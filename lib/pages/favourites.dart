@@ -61,9 +61,16 @@ class _FavouritesState extends State<Favourites> {
                 SkeletonBar(width: double.infinity, height: 72),
               ],
             )
-          : _items.isEmpty
-          ? const Center(child: Text('No favourites yet', style: TextStyle(color: KanvaColors.textLight)))
+          : RefreshIndicator(
+          color: KanvaColors.primary,
+          onRefresh: _load,
+          child: _items.isEmpty
+          ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: const [SizedBox(height: 320, child: Center(child: Text('No favourites yet', style: TextStyle(color: KanvaColors.textLight))))],
+            )
           : ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(20),
               itemCount: _items.length,
               separatorBuilder: (_, _) => const SizedBox(height: 12),
@@ -113,6 +120,7 @@ class _FavouritesState extends State<Favourites> {
                 );
               },
             ),
+          ),
     );
   }
 }

@@ -44,7 +44,11 @@ class _AccountActivityState extends State<AccountActivity> {
     return Scaffold(
       backgroundColor: KanvaColors.background,
       appBar: const KAppBar(title: 'Kanva'),
-      body: SingleChildScrollView(
+      body: RefreshIndicator(
+        color: KanvaColors.primary,
+        onRefresh: _load,
+        child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         child: Column(
           children: [
             // Profile header
@@ -231,6 +235,7 @@ class _AccountActivityState extends State<AccountActivity> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

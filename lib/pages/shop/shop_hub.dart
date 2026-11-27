@@ -39,7 +39,11 @@ class _ShopHubState extends State<ShopHub> {
     return Scaffold(
       backgroundColor: KanvaColors.background,
       appBar: const KAppBar(title: 'My Shop'),
-      body: ListView(
+      body: RefreshIndicator(
+        color: KanvaColors.primary,
+        onRefresh: _load,
+        child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.only(bottom: bottom + 88),
         children: [
           Container(
@@ -97,6 +101,7 @@ class _ShopHubState extends State<ShopHub> {
                       ]),
           ),
         ],
+        ),
       ),
     );
   }

@@ -28,12 +28,23 @@ class _HomepageState extends State<Homepage> {
   //selected category index
   int selectedCategoryIndex = -1;
   String selectedCategory = 'All Items';
+  int _load = 0;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color.fromRGBO(228, 235, 255, 1),
-      body: SingleChildScrollView(
+      body: RefreshIndicator(
+        color: const Color.fromRGBO(85, 101, 175, 1),
+        onRefresh: () async {
+          setState(() {
+            categories = categoriesService.getAllCategories();
+            _load++;
+          });
+          await categories;
+        },
+        child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -305,9 +316,10 @@ class _HomepageState extends State<Homepage> {
             SizedBox(height: 10.0),
 
             //cards for the products
-            Products(category: selectedCategory),
+            Products(key: ValueKey(_load), category: selectedCategory),
             const SizedBox(height: 100),
           ],
+        ),
         ),
       ),
     );

@@ -60,7 +60,10 @@ class _CartState extends State<Cart> {
                 SkeletonBar(width: double.infinity, height: 96),
               ],
             )
-          : Stack(
+          : RefreshIndicator(
+        color: KanvaColors.primary,
+        onRefresh: _load,
+        child: Stack(
         children: [
           _items.isEmpty ? _empty() : _list(bottom),
           if (_items.isNotEmpty)
@@ -97,15 +100,20 @@ class _CartState extends State<Cart> {
               ),
             ),
         ],
+        ),
       ),
     );
   }
 
-  Widget _empty() => Center(
-    child: Text('Your cart is empty', style: GoogleFonts.inknutAntiqua(fontSize: 16, color: KanvaColors.textMid)),
+  Widget _empty() => ListView(
+    physics: const AlwaysScrollableScrollPhysics(),
+    children: [
+      SizedBox(height: 320, child: Center(child: Text('Your cart is empty', style: GoogleFonts.inknutAntiqua(fontSize: 16, color: KanvaColors.textMid)))),
+    ],
   );
 
   Widget _list(double bottom) => ListView.separated(
+    physics: const AlwaysScrollableScrollPhysics(),
     padding: EdgeInsets.fromLTRB(20, 12, 20, bottom + 230),
     itemCount: _items.length,
     separatorBuilder: (_, _) => const SizedBox(height: 12),

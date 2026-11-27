@@ -90,14 +90,21 @@ class _ShopProductsState extends State<ShopProducts> {
               padding: EdgeInsets.all(20),
               child: SkeletonBar(width: 280, height: 180),
             )
-          : _items.isEmpty
-          ? const Center(
+          : RefreshIndicator(
+          color: KanvaColors.primary,
+          onRefresh: _load,
+          child: _items.isEmpty
+          ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: const [SizedBox(height: 320, child: Center(
               child: Text(
                 'No products yet',
                 style: TextStyle(fontSize: 13, color: KanvaColors.textLight),
               ),
+            ))],
             )
           : GridView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(12, 12, 12, bottom + 88),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
@@ -200,6 +207,7 @@ class _ShopProductsState extends State<ShopProducts> {
                 );
               },
             ),
+          ),
     );
   }
 }

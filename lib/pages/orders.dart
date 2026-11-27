@@ -53,9 +53,16 @@ class _OrdersState extends State<Orders> {
                 ),
               ],
             )
-          : _orders.isEmpty
-              ? const Center(child: Text('No orders yet', style: TextStyle(fontSize: 13, color: KanvaColors.textLight)))
+          : RefreshIndicator(
+              color: KanvaColors.primary,
+              onRefresh: _load,
+              child: _orders.isEmpty
+              ? ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: const [SizedBox(height: 320, child: Center(child: Text('No orders yet', style: TextStyle(fontSize: 13, color: KanvaColors.textLight))))],
+                )
               : ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                   children: [
                     for (final o in _orders)
@@ -65,6 +72,7 @@ class _OrdersState extends State<Orders> {
                       ),
                   ],
                 ),
+            ),
     );
   }
 

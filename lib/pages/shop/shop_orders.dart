@@ -56,14 +56,22 @@ class _ShopOrdersState extends State<ShopOrders> {
                 ),
               ],
             )
-          : _orders.isEmpty
-              ? const Center(child: Text('No orders yet', style: TextStyle(fontSize: 13, color: KanvaColors.textLight)))
+          : RefreshIndicator(
+              color: KanvaColors.primary,
+              onRefresh: _load,
+              child: _orders.isEmpty
+              ? ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: const [SizedBox(height: 320, child: Center(child: Text('No orders yet', style: TextStyle(fontSize: 13, color: KanvaColors.textLight))))],
+                )
               : ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   padding: EdgeInsets.fromLTRB(20, 16, 20, bottom + 88),
                   children: [
                     for (final o in _orders) Padding(padding: const EdgeInsets.only(bottom: 10), child: shopOrderTile(context, o, onChanged: _load)),
                   ],
                 ),
+            ),
     );
   }
 }
