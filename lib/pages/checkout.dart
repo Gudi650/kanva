@@ -1,16 +1,60 @@
 import 'package:flutter/material.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/theme.dart';
 import '../services/order_service.dart';
+import '../widgets/app_error.dart';
 
-class Checkout extends StatelessWidget {
+class Checkout extends StatefulWidget {
   final int items;
   final double subtotal;
   final Map<String, String>? line;
 
   const Checkout({super.key, required this.items, required this.subtotal, this.line});
 
+  @override
+  State<Checkout> createState() => _CheckoutState();
+}
+
+class _CheckoutState extends State<Checkout> {
+  String _address = 'Dar es Salaam, Tanzania';
+  bool _locating = false;
+
   String _tsh(double v) => 'Tsh ${v.toStringAsFixed(2)}';
+
+  Future<void> _useLocation() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    try {
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        throw Exception('Allow location to fill the address');
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 15)),
+      );
+      final marks = await placemarkFromCoordinates(pos.latitude, pos.longitude);
+      if (marks.isEmpty) throw Exception('Could not read this location');
+      final p = marks.first;
+      final parts = <String>[];
+      for (final bit in [p.street, p.subLocality, p.locality, p.administrativeArea, p.country]) {
+        final text = bit?.trim() ?? '';
+        if (text.isNotEmpty && !parts.contains(text)) parts.add(text);
+      }
+      if (parts.isEmpty) throw Exception('Could not read this location');
+      if (mounted) setState(() => _address = parts.join(', '));
+    } on LocationServiceDisabledException {
+      if (mounted) showAppError(context, 'Turn on location');
+    } catch (e) {
+      if (mounted) showAppError(context, e);
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,10 +67,10 @@ class Checkout extends StatelessWidget {
         children: [
           KCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _cardRow(Icons.location_on_outlined, 'Delivery', 'Home', 'Dar es Salaam, Tanzania'),
+              _cardRow(Icons.location_on_outlined, 'Delivery', 'Home', _address),
               const SizedBox(height: 10),
               TextButton.icon(
-                onPressed: () {},
+                onPressed: _locating ? null : _useLocation,
                 style: TextButton.styleFrom(
                   backgroundColor: KanvaColors.cream,
                   foregroundColor: KanvaColors.primary,
@@ -34,7 +78,7 @@ class Checkout extends StatelessWidget {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(60)),
                 ),
                 icon: const Icon(Icons.my_location, size: 16),
-                label: Text('My location', style: GoogleFonts.inknutAntiqua(fontSize: 12)),
+                label: Text(_locating ? 'Finding…' : 'My location', style: GoogleFonts.inknutAntiqua(fontSize: 12)),
               ),
             ]),
           ),
@@ -44,13 +88,13 @@ class Checkout extends StatelessWidget {
           KCard(
             child: Column(
               children: [
-                _row('Items', '$items'),
+                _row('Items', '${widget.items}'),
                 const SizedBox(height: 8),
                 _row('Delivery', 'Free'),
                 const SizedBox(height: 8),
-                _row('Total', _tsh(subtotal), valueColor: KanvaColors.primary),
+                _row('Total', _tsh(widget.subtotal), valueColor: KanvaColors.primary),
                 const SizedBox(height: 16),
-                _PlaceOrderButton(line: line),
+                _PlaceOrderButton(line: widget.line, address: _address),
               ],
             ),
           ),
@@ -89,7 +133,8 @@ class Checkout extends StatelessWidget {
 
 class _PlaceOrderButton extends StatefulWidget {
   final Map<String, String>? line;
-  const _PlaceOrderButton({this.line});
+  final String address;
+  const _PlaceOrderButton({this.line, required this.address});
 
   @override
   State<_PlaceOrderButton> createState() => _PlaceOrderButtonState();
@@ -109,7 +154,7 @@ class _PlaceOrderButtonState extends State<_PlaceOrderButton> {
         try {
           final line = widget.line;
           if (line == null) {
-            await OrderService().place();
+            await OrderService().place(address: widget.address);
           } else {
             await OrderService().placeOne(
               productId: line['product_id'] ?? '',
@@ -119,6 +164,7 @@ class _PlaceOrderButtonState extends State<_PlaceOrderButton> {
               qty: int.tryParse(line['qty'] ?? '') ?? 1,
               size: line['size'] ?? '',
               color: line['color'] ?? '',
+              address: widget.address,
             );
           }
           if (context.mounted) Navigator.pop(context, true);
