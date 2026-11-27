@@ -6,6 +6,7 @@ import 'package:untitled1/main.dart';
 import 'package:untitled1/widgets/navigationBar.dart';
 import 'package:untitled1/widgets/three_dot_loader.dart';
 import 'package:untitled1/pages/signin.dart';
+import 'package:untitled1/pages/welcome.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -27,12 +28,17 @@ class _SplashScreenState extends State<SplashScreen> {
       if (session != null && !remember) {
         await supabase.auth.signOut();
         if (!mounted) return;
-        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const Signin()));
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const Welcome(next: Signin())),
+        );
         return;
       }
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => session != null ? const Navigation() : const Signin()),
+        MaterialPageRoute(
+          builder: (_) => Welcome(next: session != null ? const Navigation() : const Signin()),
+        ),
       );
     });
   }
