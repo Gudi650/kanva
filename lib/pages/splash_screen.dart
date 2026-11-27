@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:untitled1/main.dart';
+import 'package:untitled1/widgets/navigationBar.dart';
 import 'package:untitled1/widgets/three_dot_loader.dart';
 import 'package:untitled1/pages/signin.dart';
 
@@ -16,10 +19,20 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Timer(const Duration(seconds: 2), () {
+    Timer(const Duration(seconds: 2), () async {
+      if (!mounted) return;
+      final session = supabase.auth.currentSession;
+      final remember = (await SharedPreferences.getInstance()).getBool('remember_me') ?? true;
+      if (!mounted) return;
+      if (session != null && !remember) {
+        await supabase.auth.signOut();
+        if (!mounted) return;
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const Signin()));
+        return;
+      }
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => const Signin()),
+        MaterialPageRoute(builder: (_) => session != null ? const Navigation() : const Signin()),
       );
     });
   }

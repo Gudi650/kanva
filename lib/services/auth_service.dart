@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../main.dart';
 import 'package:flutter/material.dart';
@@ -57,7 +58,7 @@ class AuthService {
 
 
   //method for user to signin with email and password
-  Future<void> signInWithEmail(String email, String password, BuildContext context) async {
+  Future<void> signInWithEmail(String email, String password, BuildContext context, {bool remember = true}) async {
     try{
       final AuthResponse res = await supabase.auth.signInWithPassword(
         email: email,
@@ -75,6 +76,9 @@ class AuthService {
           ],
         ));
         if(user != null){
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setBool('remember_me', remember);
+          if (!context.mounted) return;
           Navigator.push(context, MaterialPageRoute(builder: (context) => const Navigation()));
         } else {
           showAppError(context, 'Failed to sign in');

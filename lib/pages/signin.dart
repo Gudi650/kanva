@@ -12,7 +12,7 @@ class Signin extends StatefulWidget {
 }
 
 class _SigninState extends State<Signin> {
-  bool isChecked = false;
+  bool isChecked = true;
   bool _busy = false;
   bool _show = false;
   final _email = TextEditingController();
@@ -260,6 +260,7 @@ class _SigninState extends State<Signin> {
                                     _email.text.trim(),
                                     _password.text,
                                     context,
+                                    remember: isChecked,
                                   );
                                   if (mounted) setState(() => _busy = false);
                                 },
