@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
 import '../../services/shop_service.dart';
@@ -16,6 +18,40 @@ class _CreateShopState extends State<CreateShop> {
   final _name = TextEditingController();
   final _location = TextEditingController();
   bool _busy = false;
+  bool _locating = false;
+
+  Future<void> _useLocation() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    try {
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        throw Exception('Allow location to fill the address');
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 15)),
+      );
+      final marks = await placemarkFromCoordinates(pos.latitude, pos.longitude);
+      if (marks.isEmpty) throw Exception('Could not read this location');
+      final p = marks.first;
+      final parts = <String>[];
+      for (final bit in [p.street, p.subLocality, p.locality, p.administrativeArea, p.country]) {
+        final text = bit?.trim() ?? '';
+        if (text.isNotEmpty && !parts.contains(text)) parts.add(text);
+      }
+      if (parts.isEmpty) throw Exception('Could not read this location');
+      if (mounted) _location.text = parts.join(', ');
+    } on LocationServiceDisabledException {
+      if (mounted) showAppError(context, 'Turn on location');
+    } catch (e) {
+      if (mounted) showAppError(context, e);
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -48,6 +84,21 @@ class _CreateShopState extends State<CreateShop> {
           _field(_name, 'Shop name', Icons.storefront_outlined),
           const SizedBox(height: 12),
           _field(_location, 'Location', Icons.location_on_outlined),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _locating ? null : _useLocation,
+              style: TextButton.styleFrom(
+                backgroundColor: KanvaColors.cream,
+                foregroundColor: KanvaColors.primary,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(60)),
+              ),
+              icon: const Icon(Icons.my_location, size: 16),
+              label: Text(_locating ? 'Finding…' : 'My location', style: GoogleFonts.inknutAntiqua(fontSize: 12)),
+            ),
+          ),
           const SizedBox(height: 24),
           KButton(
             label: 'Create shop',
