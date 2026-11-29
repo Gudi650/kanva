@@ -265,124 +265,136 @@ class _ScenePainter extends CustomPainter {
       Paint()..color = KanvaColors.primary.withValues(alpha: 0.08),
     );
 
-    final toBox = page.clamp(0.0, 1.0);
-    final toWear = (page - 1).clamp(0.0, 1.0);
-
-    if (toBox < 1) {
-      _tee(canvas, center, 1 - toBox * 0.25, 1 - toBox, toBox < 0.08 ? motion : 1);
+    final ride = page <= 1 ? page : (2 - page).clamp(0.0, 1.0);
+    if (ride > 0.02) _bike(canvas, center, ride, page > 0.55 && page < 1.45 ? motion : 0);
+    if (page < 1.25) {
+      _foldingShirt(
+        canvas,
+        center,
+        page < 0.08 ? motion : 1,
+        page.clamp(0, 1),
+        page < 1 ? 1 : (1.25 - page) / 0.25,
+      );
     }
-    if (toBox > 0 && toWear < 1) {
-      final visible = toBox < 1 ? toBox : 1 - toWear;
-      _parcel(canvas, center, visible, (page - 1).abs() < 0.55 ? motion : 1);
-    }
-    if (toWear > 0) _wear(canvas, center, toWear);
+    if (page > 1) _person(canvas, center, page - 1);
 
     canvas.restore();
   }
 
-  Path _shirt() {
+  Path _shirtPath() {
     return Path()
-      ..moveTo(-32, 48)
-      ..lineTo(-32, -2)
-      ..lineTo(-56, -6)
-      ..quadraticBezierTo(-60, -28, -34, -24)
-      ..quadraticBezierTo(-20, -36, -12, -30)
-      ..quadraticBezierTo(0, -18, 12, -30)
-      ..quadraticBezierTo(20, -36, 34, -24)
-      ..quadraticBezierTo(60, -28, 56, -6)
-      ..lineTo(32, -2)
-      ..lineTo(32, 48)
-      ..quadraticBezierTo(0, 58, -32, 48)
+      ..moveTo(0, -34)
+      ..quadraticBezierTo(-16, -26, -20, -6)
+      ..lineTo(-42, -12)
+      ..lineTo(-36, 6)
+      ..lineTo(-20, 2)
+      ..lineTo(-20, 36)
+      ..quadraticBezierTo(0, 44, 20, 36)
+      ..lineTo(20, 2)
+      ..lineTo(36, 6)
+      ..lineTo(42, -12)
+      ..lineTo(20, -6)
+      ..quadraticBezierTo(16, -26, 0, -34)
       ..close();
   }
 
-  void _mark(Canvas canvas, double trim, Color color) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 3.4
-      ..strokeCap = StrokeCap.round;
-    const arms = [
-      [Offset(-8, -8), Offset(-8, 16)],
-      [Offset(-8, 4), Offset(9, -8)],
-      [Offset(-8, 4), Offset(9, 16)],
-    ];
-    for (var i = 0; i < arms.length; i++) {
-      final local = (trim * arms.length - i).clamp(0.0, 1.0);
-      if (local == 0) continue;
-      canvas.drawLine(arms[i][0], Offset.lerp(arms[i][0], arms[i][1], local)!, paint);
-    }
-  }
-
-  void _tee(Canvas canvas, Offset c, double scale, double opacity, double trim) {
+  void _pen(Canvas canvas, Offset at, double angle) {
     canvas.save();
-    canvas.translate(c.dx, c.dy + 6);
-    canvas.scale(scale);
-    canvas.drawPath(_shirt(), Paint()..color = KanvaColors.primary.withValues(alpha: opacity));
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(0, -24), width: 18, height: 11),
-      Paint()..color = KanvaColors.cream.withValues(alpha: opacity),
+    canvas.translate(at.dx, at.dy);
+    canvas.rotate(angle - math.pi / 2);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(const Rect.fromLTWH(-3, -30, 6, 24), const Radius.circular(2)),
+      Paint()..color = KanvaColors.primaryDark,
     );
-    _mark(canvas, trim, KanvaColors.cream.withValues(alpha: opacity));
+    canvas.drawPath(
+      Path()
+        ..moveTo(-3.2, -6)
+        ..lineTo(3.2, -6)
+        ..lineTo(0, 1)
+        ..close(),
+      Paint()..color = const Color(0xFF1E2A5A),
+    );
     canvas.restore();
   }
 
-  void _parcel(Canvas canvas, Offset c, double opacity, double dot) {
-    final ink = KanvaColors.primary.withValues(alpha: opacity);
-    final tape = KanvaColors.cream.withValues(alpha: opacity);
+  void _foldingShirt(Canvas canvas, Offset c, double draw, double fold, double alpha) {
+    final first = (fold / 0.5).clamp(0.0, 1.0);
+    final second = ((fold - 0.5) / 0.5).clamp(0.0, 1.0);
     canvas.save();
-    canvas.translate(c.dx, c.dy + 4);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(const Rect.fromLTWH(-40, -16, 80, 18), const Radius.circular(5)),
-      Paint()..color = KanvaColors.primaryDark.withValues(alpha: opacity),
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(const Rect.fromLTWH(-46, -8, 92, 58), const Radius.circular(8)),
-      Paint()..color = ink,
-    );
-    final band = Paint()
-      ..color = tape
-      ..strokeWidth = 7
-      ..strokeCap = StrokeCap.square;
-    canvas.drawLine(const Offset(0, -16), const Offset(0, 50), band);
-    canvas.drawLine(const Offset(-46, 16), const Offset(46, 16), band);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(const Rect.fromLTWH(10, 26, 22, 14), const Radius.circular(3)),
-      Paint()..color = tape,
-    );
-    canvas.restore();
-
-    final arc = Path()..addArc(Rect.fromCircle(center: c.translate(0, 6), radius: 84), -2.35, 2.15);
-    final guide = Paint()
+    canvas.translate(c.dx - 38 * second, c.dy + 6 + 14 * second);
+    canvas.scale((1 - 0.72 * second) * 0.82, (1 - 0.5 * first) * 0.82);
+    final ink = KanvaColors.primary.withValues(alpha: alpha);
+    final path = _shirtPath();
+    final stroke = Paint()
       ..color = ink
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
+      ..strokeWidth = 3
+      ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round;
-    for (final metric in arc.computeMetrics()) {
-      final end = metric.length * dot.clamp(0, 1);
-      var at = 0.0;
-      while (at < end) {
-        canvas.drawPath(metric.extractPath(at, math.min(at + 6, end)), guide);
-        at += 12;
+    for (final metric in path.computeMetrics()) {
+      final end = metric.length * draw.clamp(0.0, 1.0);
+      canvas.drawPath(metric.extractPath(0, end), stroke);
+      if (draw < 0.98 && fold < 0.04) {
+        final tip = metric.getTangentForOffset(end);
+        if (tip != null) _pen(canvas, tip.position, tip.angle);
       }
-      final tangent = metric.getTangentForOffset(end);
-      if (tangent == null) continue;
-      canvas.drawCircle(tangent.position, 6, Paint()..color = ink);
-      canvas.drawCircle(tangent.position, 2.4, Paint()..color = KanvaColors.cream.withValues(alpha: opacity));
     }
+    if (draw > 0.9) {
+      canvas.drawPath(path, Paint()..color = ink.withValues(alpha: alpha * ((draw - 0.9) / 0.1)));
+    }
+    canvas.restore();
   }
 
-  void _wear(Canvas canvas, Offset c, double t) {
+  void _bike(Canvas canvas, Offset c, double alpha, double roll) {
     canvas.save();
-    canvas.translate(c.dx, c.dy + 14);
-    canvas.scale(0.84 + 0.16 * t);
-    final ink = Paint()..color = KanvaColors.primary.withValues(alpha: t);
-    final cream = Paint()..color = KanvaColors.cream.withValues(alpha: t);
-    canvas.drawCircle(const Offset(0, -68), 17, cream);
-    canvas.drawArc(Rect.fromCircle(center: const Offset(0, -70), radius: 17), math.pi, -math.pi, true, ink);
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-5, -54, 10, 12), const Radius.circular(4)), cream);
-    canvas.drawPath(_shirt(), ink);
-    canvas.drawOval(Rect.fromCenter(center: const Offset(0, -24), width: 18, height: 11), cream);
-    _mark(canvas, 1, KanvaColors.cream.withValues(alpha: t));
+    canvas.translate(c.dx - 6 + roll * 16, c.dy + 16);
+    final ink = Paint()..color = KanvaColors.primary.withValues(alpha: alpha);
+    final cream = Paint()..color = KanvaColors.cream.withValues(alpha: alpha);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(const Rect.fromLTWH(-46, -10, 24, 28), const Radius.circular(4)),
+      Paint()..color = KanvaColors.primaryDark.withValues(alpha: alpha),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(-30, 16)
+        ..lineTo(6, 16)
+        ..lineTo(18, 4)
+        ..lineTo(34, 4)
+        ..lineTo(40, 14)
+        ..lineTo(22, 18)
+        ..lineTo(-22, 18)
+        ..close(),
+      ink,
+    );
+    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-16, -4, 24, 9), const Radius.circular(4)), ink);
+    for (final x in [-32.0, 30.0]) {
+      canvas.drawCircle(Offset(x, 20), 13, ink);
+      canvas.drawCircle(Offset(x, 20), 5, cream);
+      canvas.save();
+      canvas.translate(x, 20);
+      canvas.rotate(roll * 5);
+      canvas.drawLine(const Offset(-7, 0), const Offset(7, 0), cream);
+      canvas.restore();
+    }
+    canvas.restore();
+  }
+
+  void _person(Canvas canvas, Offset c, double t) {
+    final a = t.clamp(0.0, 1.0);
+    canvas.save();
+    canvas.translate(c.dx, c.dy + 18);
+    final ink = Paint()..color = KanvaColors.primary.withValues(alpha: a);
+    final cream = Paint()..color = KanvaColors.cream.withValues(alpha: a);
+    canvas.drawCircle(const Offset(0, -58), 13, cream);
+    canvas.drawArc(Rect.fromCircle(center: const Offset(0, -60), radius: 13), math.pi, -math.pi, true, ink);
+    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-4, -46, 8, 10), const Radius.circular(3)), cream);
+    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-14, 16, 10, 34), const Radius.circular(4)), ink);
+    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(4, 16, 10, 34), const Radius.circular(4)), ink);
+    canvas.save();
+    canvas.translate(-18 * (1 - a), -2);
+    canvas.scale(0.2 + 0.62 * a, 0.16 + 0.66 * a);
+    canvas.drawPath(_shirtPath(), ink);
+    canvas.restore();
     canvas.restore();
   }
 
