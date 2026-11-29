@@ -199,37 +199,45 @@ class _WelcomeState extends State<Welcome> with SingleTickerProviderStateMixin {
 
 class _PhotoScene extends StatelessWidget {
   static const frames = [
-    'assets/welcome/frame0.jpg',
-    'assets/welcome/frame1.jpg',
-    'assets/welcome/frame2.jpg',
-    'assets/welcome/frame3.jpg',
-    'assets/welcome/frame4.jpg',
-    'assets/welcome/frame5.jpg',
-    'assets/welcome/frame6.jpg',
-    'assets/welcome/frame7.jpg',
+    'assets/welcome/seq00.jpg',
+    'assets/welcome/seq01.jpg',
+    'assets/welcome/seq02.jpg',
+    'assets/welcome/seq03.jpg',
+    'assets/welcome/seq04.jpg',
+    'assets/welcome/seq05.jpg',
+    'assets/welcome/seq06.jpg',
+    'assets/welcome/seq07.jpg',
+    'assets/welcome/seq08.jpg',
+    'assets/welcome/seq09.jpg',
+    'assets/welcome/seq10.jpg',
+    'assets/welcome/seq11.jpg',
+    'assets/welcome/seq12.jpg',
+    'assets/welcome/seq13.jpg',
+    'assets/welcome/seq14.jpg',
+    'assets/welcome/seq15.jpg',
   ];
+
+  static const _ends = [4, 11, 15];
 
   final double page;
   final double motion;
   const _PhotoScene({required this.page, required this.motion});
 
+  int _index() {
+    final nearest = page.round().clamp(0, 2);
+    if ((page - nearest).abs() > 0.08) {
+      final pos = (page / 2).clamp(0.0, 1.0) * (frames.length - 1);
+      return pos.round().clamp(0, frames.length - 1);
+    }
+    final start = nearest == 0 ? 0 : _ends[nearest - 1] + 1;
+    final end = _ends[nearest];
+    final t = motion.clamp(0.0, 1.0);
+    if (t >= 1) return end;
+    return start + ((end - start) * t).floor();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final nearest = page.round().clamp(0, 2).toDouble();
-    final swiping = (page - nearest).abs() > 0.08;
-    final film = ((swiping ? page : nearest + motion.clamp(0.0, 1.0)) / 3).clamp(0.0, 1.0);
-    final pos = film * (frames.length - 1);
-    final i = pos.floor().clamp(0, frames.length - 1);
-    final j = (i + 1).clamp(0, frames.length - 1);
-    final fade = (pos - i).clamp(0.0, 1.0);
-
-    return Stack(
-      fit: StackFit.expand,
-      alignment: Alignment.center,
-      children: [
-        Image.asset(frames[i], fit: BoxFit.contain),
-        if (j != i) Opacity(opacity: fade, child: Image.asset(frames[j], fit: BoxFit.contain)),
-      ],
-    );
+    return Image.asset(frames[_index()], fit: BoxFit.contain);
   }
 }
