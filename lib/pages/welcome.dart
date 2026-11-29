@@ -14,6 +14,7 @@ class _WelcomeState extends State<Welcome> with SingleTickerProviderStateMixin {
   final _pages = PageController();
   late final AnimationController _motion;
   double _page = 0;
+  int _chapter = 0;
 
   static const _copy = [
     ('01', 'Design it.', 'Pick a piece. Make it yours.'),
@@ -24,10 +25,13 @@ class _WelcomeState extends State<Welcome> with SingleTickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    void tick() => setState(() {});
-    _motion = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))
-      ..addListener(tick)
-      ..forward();
+    _motion =
+        AnimationController(
+            vsync: this,
+            duration: const Duration(milliseconds: 9000),
+          )
+          ..addListener(_onFilm)
+          ..forward();
     _pages.addListener(() {
       final page = _pages.page;
       if (page == null || page == _page) return;
@@ -51,24 +55,70 @@ class _WelcomeState extends State<Welcome> with SingleTickerProviderStateMixin {
   }
 
   void _done() {
-    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => widget.next));
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => widget.next),
+    );
+  }
+
+  int _frame() {
+    final count = _PhotoScene.frames.length;
+    return (_motion.value.clamp(0.0, 1.0) * count).floor().clamp(0, count - 1);
+  }
+
+  void _onFilm() {
+    final chapter = _PhotoScene.chapterOf(_frame());
+    if (chapter != _chapter && _pages.hasClients) {
+      _chapter = chapter;
+      if ((_pages.page ?? 0).round() != chapter) {
+        _pages.animateToPage(
+          chapter,
+          duration: const Duration(milliseconds: 420),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    }
+    setState(() {});
   }
 
   void _advance() {
-    if (_page.round() >= 2) {
+    if (_chapter >= 2) {
       _done();
       return;
     }
-    _pages.nextPage(duration: const Duration(milliseconds: 480), curve: Curves.easeOutCubic);
+    final start = _PhotoScene.ends[_chapter] + 1;
+    _chapter += 1;
+    _motion.value = start / _PhotoScene.frames.length;
+    _pages.animateToPage(
+      _chapter,
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final last = _page.round() >= 2;
-    final word = GoogleFonts.inknutAntiqua(fontSize: 20, fontWeight: FontWeight.w300, color: KanvaColors.cream, letterSpacing: 3);
-    final index = GoogleFonts.inknutAntiqua(fontSize: 12, color: KanvaColors.cream.withValues(alpha: 0.7), letterSpacing: 4);
-    final title = GoogleFonts.inknutAntiqua(fontSize: 34, color: KanvaColors.cream);
-    final line = GoogleFonts.inknutAntiqua(fontSize: 15, height: 1.45, color: KanvaColors.cream.withValues(alpha: 0.9));
+    final last = _chapter >= 2;
+    final word = GoogleFonts.inknutAntiqua(
+      fontSize: 20,
+      fontWeight: FontWeight.w300,
+      color: KanvaColors.cream,
+      letterSpacing: 3,
+    );
+    final index = GoogleFonts.inknutAntiqua(
+      fontSize: 12,
+      color: KanvaColors.cream.withValues(alpha: 0.7),
+      letterSpacing: 4,
+    );
+    final title = GoogleFonts.inknutAntiqua(
+      fontSize: 34,
+      color: KanvaColors.cream,
+    );
+    final line = GoogleFonts.inknutAntiqua(
+      fontSize: 15,
+      height: 1.45,
+      color: KanvaColors.cream.withValues(alpha: 0.9),
+    );
 
     return Scaffold(
       backgroundColor: KanvaColors.primary,
@@ -99,7 +149,14 @@ class _WelcomeState extends State<Welcome> with SingleTickerProviderStateMixin {
                           opacity: (2 - _page).clamp(0, 1),
                           child: TextButton(
                             onPressed: last ? null : _done,
-                            child: Text('Skip', style: GoogleFonts.inknutAntiqua(color: KanvaColors.cream, fontSize: 14, letterSpacing: 0.6)),
+                            child: Text(
+                              'Skip',
+                              style: GoogleFonts.inknutAntiqua(
+                                color: KanvaColors.cream,
+                                fontSize: 14,
+                                letterSpacing: 0.6,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -108,7 +165,7 @@ class _WelcomeState extends State<Welcome> with SingleTickerProviderStateMixin {
                 ),
                 Expanded(
                   flex: 3,
-                  child: _PhotoScene(page: _page, motion: Curves.easeInOut.transform(_motion.value)),
+                  child: _PhotoScene(index: _frame()),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -121,7 +178,9 @@ class _WelcomeState extends State<Welcome> with SingleTickerProviderStateMixin {
                       width: on ? 22 : 7,
                       height: 7,
                       decoration: BoxDecoration(
-                        color: KanvaColors.cream.withValues(alpha: on ? 1 : 0.35),
+                        color: KanvaColors.cream.withValues(
+                          alpha: on ? 1 : 0.35,
+                        ),
                         borderRadius: BorderRadius.circular(8),
                       ),
                     );
@@ -131,7 +190,7 @@ class _WelcomeState extends State<Welcome> with SingleTickerProviderStateMixin {
                   flex: 2,
                   child: PageView(
                     controller: _pages,
-                    onPageChanged: (_) => _motion.forward(from: 0),
+                    physics: const NeverScrollableScrollPhysics(),
                     children: [
                       for (var i = 0; i < _copy.length; i++)
                         Opacity(
@@ -142,9 +201,17 @@ class _WelcomeState extends State<Welcome> with SingleTickerProviderStateMixin {
                               children: [
                                 Text(_copy[i].$1, style: index),
                                 const SizedBox(height: 8),
-                                Text(_copy[i].$2, textAlign: TextAlign.center, style: title),
+                                Text(
+                                  _copy[i].$2,
+                                  textAlign: TextAlign.center,
+                                  style: title,
+                                ),
                                 const SizedBox(height: 8),
-                                Text(_copy[i].$3, textAlign: TextAlign.center, style: line),
+                                Text(
+                                  _copy[i].$3,
+                                  textAlign: TextAlign.center,
+                                  style: line,
+                                ),
                               ],
                             ),
                           ),
@@ -163,7 +230,9 @@ class _WelcomeState extends State<Welcome> with SingleTickerProviderStateMixin {
                         backgroundColor: KanvaColors.cream,
                         foregroundColor: KanvaColors.primary,
                         elevation: 0,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(28),
+                        ),
                       ),
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 180),
@@ -171,7 +240,10 @@ class _WelcomeState extends State<Welcome> with SingleTickerProviderStateMixin {
                           key: ValueKey(last),
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(last ? 'Get started' : 'Next', style: GoogleFonts.inknutAntiqua(fontSize: 18)),
+                            Text(
+                              last ? 'Get started' : 'Next',
+                              style: GoogleFonts.inknutAntiqua(fontSize: 18),
+                            ),
                             if (!last) ...[
                               const SizedBox(width: 8),
                               const Icon(Icons.arrow_forward_rounded, size: 18),
@@ -191,53 +263,58 @@ class _WelcomeState extends State<Welcome> with SingleTickerProviderStateMixin {
   }
 
   Widget _blob(double size, Color color) {
-    return Container(width: size, height: size, decoration: BoxDecoration(shape: BoxShape.circle, color: color));
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+    );
   }
-
 }
-
 
 class _PhotoScene extends StatelessWidget {
   static const frames = [
-    'assets/welcome/seq00.jpg',
-    'assets/welcome/seq01.jpg',
-    'assets/welcome/seq02.jpg',
-    'assets/welcome/seq03.jpg',
-    'assets/welcome/seq04.jpg',
-    'assets/welcome/seq05.jpg',
-    'assets/welcome/seq06.jpg',
-    'assets/welcome/seq07.jpg',
-    'assets/welcome/seq08.jpg',
-    'assets/welcome/seq09.jpg',
-    'assets/welcome/seq10.jpg',
-    'assets/welcome/seq11.jpg',
-    'assets/welcome/seq12.jpg',
-    'assets/welcome/seq13.jpg',
-    'assets/welcome/seq14.jpg',
-    'assets/welcome/seq15.jpg',
+    'assets/welcome/film00.jpg',
+    'assets/welcome/film01.jpg',
+    'assets/welcome/film02.jpg',
+    'assets/welcome/film03.jpg',
+    'assets/welcome/film04.jpg',
+    'assets/welcome/film05.jpg',
+    'assets/welcome/film06.jpg',
+    'assets/welcome/film07.jpg',
+    'assets/welcome/film08.jpg',
+    'assets/welcome/film09.jpg',
+    'assets/welcome/film10.jpg',
+    'assets/welcome/film11.jpg',
+    'assets/welcome/film12.jpg',
+    'assets/welcome/film13.jpg',
+    'assets/welcome/film14.jpg',
+    'assets/welcome/film15.jpg',
+    'assets/welcome/film16.jpg',
+    'assets/welcome/film17.jpg',
+    'assets/welcome/film18.jpg',
+    'assets/welcome/film19.jpg',
+    'assets/welcome/film20.jpg',
+    'assets/welcome/film21.jpg',
+    'assets/welcome/film22.jpg',
+    'assets/welcome/film23.jpg',
+    'assets/welcome/film24.jpg',
+    'assets/welcome/film25.jpg',
   ];
 
-  static const _ends = [4, 11, 15];
+  static const ends = [7, 18, 25];
 
-  final double page;
-  final double motion;
-  const _PhotoScene({required this.page, required this.motion});
-
-  int _index() {
-    final nearest = page.round().clamp(0, 2);
-    if ((page - nearest).abs() > 0.08) {
-      final pos = (page / 2).clamp(0.0, 1.0) * (frames.length - 1);
-      return pos.round().clamp(0, frames.length - 1);
+  static int chapterOf(int frame) {
+    for (var i = 0; i < ends.length; i++) {
+      if (frame <= ends[i]) return i;
     }
-    final start = nearest == 0 ? 0 : _ends[nearest - 1] + 1;
-    final end = _ends[nearest];
-    final t = motion.clamp(0.0, 1.0);
-    if (t >= 1) return end;
-    return start + ((end - start) * t).floor();
+    return 2;
   }
+
+  final int index;
+  const _PhotoScene({required this.index});
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset(frames[_index()], fit: BoxFit.contain);
+    return Image.asset(frames[index], fit: BoxFit.contain);
   }
 }
