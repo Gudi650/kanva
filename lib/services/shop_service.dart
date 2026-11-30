@@ -94,6 +94,7 @@ class ShopService {
     required double price,
     required int stock,
     required String category,
+    required String typeId,
     required String sizes,
     required String colors,
     required String description,
@@ -116,6 +117,7 @@ class ShopService {
         'description': description,
         'sizes': _parts(sizes),
         'colors': _parts(colors),
+        if (typeId.isNotEmpty) 'type_id': typeId,
       });
     } on PostgrestException catch (e) {
       throw Exception(e.message);
@@ -128,7 +130,7 @@ class ShopService {
     try {
       final rows = await supabase
           .from('products')
-          .select()
+          .select('*,categories(name),types(id, name)')
           .eq('shop_id', shop['id']);
       return List<Map<String, dynamic>>.from(rows);
     } on PostgrestException catch (e) {
@@ -144,6 +146,7 @@ class ShopService {
     required String sizes,
     required String colors,
     required String description,
+    required String typeId,
   }) async {
     try {
       await supabase.from('products').update({
@@ -153,6 +156,7 @@ class ShopService {
         'description': description,
         'sizes': _parts(sizes),
         'colors': _parts(colors),
+        'type_id': typeId.isEmpty ? null : typeId,
       }).eq('id', id);
     } on PostgrestException catch (e) {
       throw Exception(e.message);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
+import '../../services/products_service.dart';
 import '../../services/shop_service.dart';
 import '../../widgets/app_error.dart';
 import '../../widgets/add_item.dart';
@@ -22,6 +23,8 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
   late final _colors = TextEditingController(text: widget.product['colors']);
   late int _stock = int.tryParse(widget.product['stock'] ?? '') ?? 0;
   late bool _hidden;
+  String _typeId = '';
+  List<Map<String, dynamic>> _types = [];
   bool _edit = false;
   bool _busy = false;
 
@@ -29,6 +32,20 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
   void initState() {
     super.initState();
     _hidden = widget.product['hidden'] == 'true';
+    _typeId = widget.product['type_id'] ?? '';
+    _loadTypes();
+  }
+
+  Future<void> _loadTypes() async {
+    final rows = await ProductsService().typesFor(widget.product['category'] ?? '');
+    if (mounted) setState(() => _types = rows);
+  }
+
+  String get _typeName {
+    for (final t in _types) {
+      if ('${t['id']}' == _typeId) return '${t['name']}';
+    }
+    return widget.product['type'] ?? '';
   }
 
   @override
@@ -68,6 +85,27 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
           _row('Stock', _edit
               ? AddItem(count: _stock, min: _stock, onChanged: (n) => setState(() => _stock = n))
               : Text(_stock == 0 ? 'Out of stock' : '$_stock in stock', style: GoogleFonts.inknutAntiqua(fontSize: 16, color: _stock == 0 ? KanvaColors.error : KanvaColors.textDark))),
+          const SizedBox(height: 12),
+          KCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Type', style: GoogleFonts.inknutAntiqua(fontSize: 12, color: KanvaColors.textLight)),
+            const SizedBox(height: 6),
+            _edit
+                ? Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final t in _types)
+                      GestureDetector(
+                        onTap: () => setState(() => _typeId = '${t['id']}'),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: _typeId == '${t['id']}' ? KanvaColors.primary : KanvaColors.inputBg,
+                            borderRadius: BorderRadius.circular(60),
+                          ),
+                          child: Text('${t['name']}', style: GoogleFonts.inknutAntiqua(fontSize: 12, color: _typeId == '${t['id']}' ? KanvaColors.cream : KanvaColors.textDark)),
+                        ),
+                      ),
+                  ])
+                : Text(_typeName.isEmpty ? 'Not set' : _typeName, style: GoogleFonts.inknutAntiqua(fontSize: 14, color: KanvaColors.textDark)),
+          ])),
           const SizedBox(height: 12),
           _block('Description', _desc, 'Description'),
           const SizedBox(height: 12),
@@ -109,6 +147,7 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
     }
     final price = double.tryParse(_price.text.trim());
     if (_name.text.trim().isEmpty || price == null || _busy) return;
+    if (_types.isNotEmpty && _typeId.isEmpty) return;
     setState(() => _busy = true);
     try {
       await ShopService().updateProduct(
@@ -119,6 +158,7 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
         sizes: _sizes.text,
         colors: _colors.text,
         description: _desc.text.trim(),
+        typeId: _typeId,
       );
       if (mounted) setState(() => _edit = false);
     } catch (e) {

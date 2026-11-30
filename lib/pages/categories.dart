@@ -124,11 +124,24 @@ class _CategoryItemsState extends State<_CategoryItems> {
 
   final ProductsService productsService = ProductsService();
   late Future<List<Map<String, dynamic>>> products;
+  List<Map<String, dynamic>> _types = [];
+  String _type = 'All';
 
   @override
   void initState() {
     super.initState();
     products = productsService.getProductsByCategory(widget.name);
+    _loadTypes();
+  }
+
+  Future<void> _loadTypes() async {
+    final rows = await productsService.typesFor(widget.name);
+    if (mounted) setState(() => _types = rows);
+  }
+
+  String _typeName(Map<String, dynamic> row) {
+    final type = row['types'];
+    return type is Map ? '${type['name'] ?? ''}' : '';
   }
 
   @override
@@ -140,7 +153,7 @@ class _CategoryItemsState extends State<_CategoryItems> {
         color: KanvaColors.primary,
         onRefresh: () async {
           setState(() => products = productsService.getProductsByCategory(widget.name));
-          await products;
+          await Future.wait([products, _loadTypes()]);
         },
         child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -157,6 +170,23 @@ class _CategoryItemsState extends State<_CategoryItems> {
           ),
 
           const SizedBox(height: 16),
+          if (_types.isNotEmpty) ...[
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final name in ['All', for (final t in _types) '${t['name']}'])
+                GestureDetector(
+                  onTap: () => setState(() => _type = name),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: _type == name ? KanvaColors.primary : KanvaColors.inputBg,
+                      borderRadius: BorderRadius.circular(60),
+                    ),
+                    child: Text(name, style: GoogleFonts.inknutAntiqua(fontSize: 12, color: _type == name ? KanvaColors.cream : KanvaColors.textDark)),
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 16),
+          ],
 
           FutureBuilder<List<Map<String, dynamic>>>(
             future: products,
@@ -165,7 +195,8 @@ class _CategoryItemsState extends State<_CategoryItems> {
                 return const SkeletonCards();
               }
               final list = snapshot.data ?? [];
-              if (list.isEmpty) return const Center(child: Text('No products found'));
+              final shown = _type == 'All' ? list : list.where((row) => _typeName(row) == _type).toList();
+              if (shown.isEmpty) return const Center(child: Text('No products found'));
               return GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -175,9 +206,9 @@ class _CategoryItemsState extends State<_CategoryItems> {
                   crossAxisSpacing: 12,
                   childAspectRatio: 0.68,
                 ),
-                itemCount: list.length,
+                itemCount: shown.length,
                 itemBuilder: (context, index) {
-                  final p = list[index];
+                  final p = shown[index];
                   final item = p.map((key, value) => MapEntry(key, '${value ?? ''}'));
                       final shop = (p['shops'] as Map?)?['name']?.toString() ?? '';
                       return GestureDetector(

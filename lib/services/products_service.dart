@@ -23,7 +23,7 @@ class ProductsService {
     try {
       final products = await supabase
           .from('products')
-          .select('*,categories!inner(name),shops(name)')
+          .select('*,categories!inner(name),shops(name),types(name)')
           .eq('categories.name', category)
           .eq('hidden', false);
       if (products.isNotEmpty) {
@@ -33,6 +33,22 @@ class ProductsService {
     } catch (error) {
       print(error);
       return []; 
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> typesFor(String category) async {
+    try {
+      final rows = await supabase
+          .from('category_types')
+          .select('types(id, name), categories!inner(name)')
+          .eq('categories.name', category);
+      return [
+        for (final row in rows)
+          if (row['types'] is Map) Map<String, dynamic>.from(row['types'] as Map),
+      ];
+    } catch (error) {
+      print(error);
+      return [];
     }
   }
 }

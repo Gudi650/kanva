@@ -49,6 +49,9 @@ class _ShopProductsState extends State<ShopProducts> {
         ? (row['colors'] as List).join(', ')
         : '${row['colors'] ?? ''}',
     'hidden': '${row['hidden'] ?? false}',
+    'category': row['categories'] is Map ? '${row['categories']['name'] ?? ''}' : '',
+    'type': row['types'] is Map ? '${row['types']['name'] ?? ''}' : '',
+    'type_id': row['types'] is Map ? '${row['types']['id'] ?? ''}' : '${row['type_id'] ?? ''}',
   };
 
   @override

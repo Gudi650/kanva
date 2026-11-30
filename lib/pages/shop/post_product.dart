@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
+import '../../services/products_service.dart';
 import '../../services/shop_service.dart';
 import '../../widgets/app_error.dart';
 
@@ -20,7 +21,24 @@ class _PostProductState extends State<PostProduct> {
   final _colors = TextEditingController();
   final _desc = TextEditingController();
   String _category = 'Men';
+  String _typeId = '';
+  List<Map<String, dynamic>> _types = [];
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTypes();
+  }
+
+  Future<void> _loadTypes() async {
+    final rows = await ProductsService().typesFor(_category);
+    if (!mounted) return;
+    setState(() {
+      _types = rows;
+      if (!rows.any((t) => t['id'] == _typeId)) _typeId = '';
+    });
+  }
 
   @override
   void dispose() {
@@ -53,7 +71,10 @@ class _PostProductState extends State<PostProduct> {
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final c in _categories)
               GestureDetector(
-                onTap: () => setState(() => _category = c),
+                onTap: () {
+                  setState(() => _category = c);
+                  _loadTypes();
+                },
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
@@ -61,6 +82,23 @@ class _PostProductState extends State<PostProduct> {
                     borderRadius: BorderRadius.circular(60),
                   ),
                   child: Text(c, style: GoogleFonts.inknutAntiqua(fontSize: 12, color: _category == c ? KanvaColors.cream : KanvaColors.textDark)),
+                ),
+              ),
+          ]),
+          const SizedBox(height: 16),
+          Text('Type', style: GoogleFonts.inknutAntiqua(fontSize: 13, color: KanvaColors.textMid)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final t in _types)
+              GestureDetector(
+                onTap: () => setState(() => _typeId = '${t['id']}'),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: _typeId == '${t['id']}' ? KanvaColors.primary : KanvaColors.inputBg,
+                    borderRadius: BorderRadius.circular(60),
+                  ),
+                  child: Text('${t['name']}', style: GoogleFonts.inknutAntiqua(fontSize: 12, color: _typeId == '${t['id']}' ? KanvaColors.cream : KanvaColors.textDark)),
                 ),
               ),
           ]),
@@ -79,6 +117,7 @@ class _PostProductState extends State<PostProduct> {
               final name = _name.text.trim();
               final price = double.tryParse(_price.text.trim());
               if (name.isEmpty || price == null || _busy) return;
+              if (_types.isNotEmpty && _typeId.isEmpty) return;
               setState(() => _busy = true);
               try {
                 await ShopService().postProduct(
@@ -86,6 +125,7 @@ class _PostProductState extends State<PostProduct> {
                   price: price,
                   stock: int.tryParse(_stock.text.trim()) ?? 0,
                   category: _category,
+                  typeId: _typeId,
                   sizes: _sizes.text,
                   colors: _colors.text,
                   description: _desc.text.trim(),
