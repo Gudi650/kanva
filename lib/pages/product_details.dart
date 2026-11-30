@@ -6,6 +6,7 @@ import '../services/favourite_service.dart';
 import '../services/cart_service.dart';
 import 'checkout.dart';
 import '../widgets/three_dot_loader.dart';
+import '../widgets/shade.dart';
 
 class ProductDetails extends StatefulWidget {
   final Map<String, String> product;
@@ -34,32 +35,12 @@ class _ProductDetailsState extends State<ProductDetails> {
     _loadLiked();
     //loading the sizes and colors of the product
     _sizes = widget.product['sizes']?.split(',') ?? [];
-    //converting the colors to colors
-    _colors = (widget.product['colors'] ?? '')
-        .replaceAll(RegExp(r'[\[\]{}]'), '')
-        .split(',')
-        .where((c) => c.trim().isNotEmpty)
-        .map(_namedColor)
-        .toList();
-  }
-
-  Color _namedColor(String name) {
-    switch (name.trim().toLowerCase()) {
-      case 'white': return Colors.white;
-      case 'black': return Colors.black;
-      case 'red': return Colors.red;
-      case 'blue':
-      case 'navy': return KanvaColors.primary;
-      case 'cream': return KanvaColors.cream;
-      case 'green': return KanvaColors.success;
-      case 'grey':
-      case 'gray': return Colors.grey;
-      case 'yellow':
-      case 'gold': return KanvaColors.starYellow;
-      case 'brown':
-      case 'khaki': return Colors.brown;
-      default: return KanvaColors.primary;
-    }
+    final names = splitShades(widget.product['colors'] ?? '');
+    final codes = splitShades(widget.product['color_codes'] ?? '');
+    _colors = [
+      for (var i = 0; i < names.length; i++)
+        (i < codes.length ? shadeOf(codes[i]) : null) ?? namedShade(names[i]) ?? KanvaColors.primary,
+    ];
   }
 
   Future<void> _loadLiked() async {
@@ -283,7 +264,7 @@ class _ProductDetailsState extends State<ProductDetails> {
                                       ? Icon(
                                           Icons.check,
                                           size: 14,
-                                          color: i == 0
+                                          color: _colors[i].computeLuminance() > 0.6
                                               ? KanvaColors.primary
                                               : Colors.white,
                                         )

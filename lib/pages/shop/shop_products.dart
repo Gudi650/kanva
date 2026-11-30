@@ -48,6 +48,9 @@ class _ShopProductsState extends State<ShopProducts> {
     'colors': row['colors'] is List
         ? (row['colors'] as List).join(', ')
         : '${row['colors'] ?? ''}',
+    'color_codes': row['color_codes'] is List
+        ? (row['color_codes'] as List).join(', ')
+        : '${row['color_codes'] ?? ''}',
     'hidden': '${row['hidden'] ?? false}',
     'category': row['categories'] is Map ? '${row['categories']['name'] ?? ''}' : '',
     'type': row['types'] is Map ? '${row['types']['name'] ?? ''}' : '',

@@ -4,6 +4,7 @@ import '../../theme/theme.dart';
 import '../../services/products_service.dart';
 import '../../services/shop_service.dart';
 import '../../widgets/app_error.dart';
+import '../../widgets/shade.dart';
 
 class PostProduct extends StatefulWidget {
   const PostProduct({super.key});
@@ -23,6 +24,8 @@ class _PostProductState extends State<PostProduct> {
   String _category = 'Men';
   String _typeId = '';
   List<Map<String, dynamic>> _types = [];
+  List<String> _colorNames = [];
+  List<String> _colorCodes = [];
   bool _busy = false;
 
   @override
@@ -105,7 +108,9 @@ class _PostProductState extends State<PostProduct> {
           const SizedBox(height: 16),
           _field(_sizes, 'Sizes, separated by commas', Icons.straighten),
           const SizedBox(height: 12),
-          _field(_colors, 'Colors, separated by commas', Icons.palette_outlined),
+          _field(_colors, 'Colors, separated by commas', Icons.palette_outlined, null, _onColors),
+          const SizedBox(height: 8),
+          ShadeDots(names: _colorNames, codes: _colorCodes, onTap: _pickColor),
           const SizedBox(height: 12),
           _field(_desc, 'Description', Icons.notes_outlined),
           const SizedBox(height: 24),
@@ -118,6 +123,10 @@ class _PostProductState extends State<PostProduct> {
               final price = double.tryParse(_price.text.trim());
               if (name.isEmpty || price == null || _busy) return;
               if (_types.isNotEmpty && _typeId.isEmpty) return;
+              if (_colorCodes.any((c) => c.isEmpty)) {
+                showAppError(context, 'Pick a shade for each color');
+                return;
+              }
               setState(() => _busy = true);
               try {
                 await ShopService().postProduct(
@@ -128,6 +137,7 @@ class _PostProductState extends State<PostProduct> {
                   typeId: _typeId,
                   sizes: _sizes.text,
                   colors: _colors.text,
+                  colorCodes: _colorCodes.join(', '),
                   description: _desc.text.trim(),
                 );
                 if (mounted) Navigator.pop(context, true);
@@ -143,9 +153,25 @@ class _PostProductState extends State<PostProduct> {
     );
   }
 
-  Widget _field(TextEditingController c, String hint, IconData icon, [TextInputType? type]) => TextField(
+  void _onColors(String raw) {
+    final names = splitShades(raw);
+    setState(() {
+      _colorCodes = alignShades(_colorNames, _colorCodes, names);
+      _colorNames = names;
+    });
+  }
+
+  Future<void> _pickColor(int i) async {
+    final start = i < _colorCodes.length ? (shadeOf(_colorCodes[i]) ?? Colors.grey) : Colors.grey;
+    final picked = await pickShade(context, start);
+    if (picked == null || !mounted) return;
+    setState(() => _colorCodes[i] = hexOf(picked));
+  }
+
+  Widget _field(TextEditingController c, String hint, IconData icon, [TextInputType? type, ValueChanged<String>? onChanged]) => TextField(
     controller: c,
     keyboardType: type,
+    onChanged: onChanged,
     style: GoogleFonts.inknutAntiqua(fontSize: 14, color: KanvaColors.textDark),
     decoration: InputDecoration(
       hintText: hint,

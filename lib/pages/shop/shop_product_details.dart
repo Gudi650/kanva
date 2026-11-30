@@ -4,6 +4,7 @@ import '../../theme/theme.dart';
 import '../../services/products_service.dart';
 import '../../services/shop_service.dart';
 import '../../widgets/app_error.dart';
+import '../../widgets/shade.dart';
 import '../../widgets/add_item.dart';
 import '../product_details.dart';
 
@@ -25,6 +26,8 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
   late bool _hidden;
   String _typeId = '';
   List<Map<String, dynamic>> _types = [];
+  List<String> _colorNames = [];
+  List<String> _colorCodes = [];
   bool _edit = false;
   bool _busy = false;
 
@@ -33,6 +36,12 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
     super.initState();
     _hidden = widget.product['hidden'] == 'true';
     _typeId = widget.product['type_id'] ?? '';
+    _colorNames = splitShades(widget.product['colors'] ?? '');
+    _colorCodes = alignShades(const [], const [], _colorNames);
+    final saved = splitShades(widget.product['color_codes'] ?? '');
+    for (var i = 0; i < saved.length && i < _colorCodes.length; i++) {
+      if (saved[i].isNotEmpty) _colorCodes[i] = saved[i];
+    }
     _loadTypes();
   }
 
@@ -111,7 +120,16 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
           const SizedBox(height: 12),
           _block('Sizes', _sizes, 'S, M, L'),
           const SizedBox(height: 12),
-          _block('Colors', _colors, 'White, Black'),
+          KCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Colors', style: GoogleFonts.inknutAntiqua(fontSize: 12, color: KanvaColors.textLight)),
+            const SizedBox(height: 6),
+            if (_edit) ...[
+              _field(_colors, 'White, Black', onChanged: _onColors),
+              const SizedBox(height: 8),
+            ],
+            ShadeDots(names: _colorNames, codes: _colorCodes, onTap: _edit ? _pickColor : null),
+            if (!_edit && _colorNames.isEmpty) Text('Not set', style: GoogleFonts.inknutAntiqua(fontSize: 14, color: KanvaColors.textDark)),
+          ])),
           const SizedBox(height: 16),
           KButton(
             label: _edit ? 'Save' : 'Edit',
@@ -131,6 +149,7 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
               'description': _desc.text,
               'sizes': _sizes.text,
               'colors': _colors.text,
+              'color_codes': _colorCodes.join(', '),
               'image': 'assets/images/shirt.jpg',
               'shop_id': 'shop',
             }))),
@@ -148,6 +167,10 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
     final price = double.tryParse(_price.text.trim());
     if (_name.text.trim().isEmpty || price == null || _busy) return;
     if (_types.isNotEmpty && _typeId.isEmpty) return;
+    if (_colorCodes.any((c) => c.isEmpty)) {
+      showAppError(context, 'Pick a shade for each color');
+      return;
+    }
     setState(() => _busy = true);
     try {
       await ShopService().updateProduct(
@@ -157,6 +180,7 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
         stock: _stock,
         sizes: _sizes.text,
         colors: _colors.text,
+        colorCodes: _colorCodes.join(', '),
         description: _desc.text.trim(),
         typeId: _typeId,
       );
@@ -199,8 +223,24 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
     ],
   ));
 
-  Widget _field(TextEditingController c, String hint) => TextField(
+  void _onColors(String raw) {
+    final names = splitShades(raw);
+    setState(() {
+      _colorCodes = alignShades(_colorNames, _colorCodes, names);
+      _colorNames = names;
+    });
+  }
+
+  Future<void> _pickColor(int i) async {
+    final start = i < _colorCodes.length ? (shadeOf(_colorCodes[i]) ?? Colors.grey) : Colors.grey;
+    final picked = await pickShade(context, start);
+    if (picked == null || !mounted) return;
+    setState(() => _colorCodes[i] = hexOf(picked));
+  }
+
+  Widget _field(TextEditingController c, String hint, {ValueChanged<String>? onChanged}) => TextField(
     controller: c,
+    onChanged: onChanged,
     style: GoogleFonts.inknutAntiqua(fontSize: 14, color: KanvaColors.textDark),
     decoration: InputDecoration(
       isDense: true,

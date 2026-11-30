@@ -98,7 +98,8 @@ class _FavouritesState extends State<Favourites> {
                           'id': id,
                           'shop_id': '${product['shop_id'] ?? ''}',
                           'sizes': '${product['sizes'] ?? ''}',
-                          'colors': '${product['colors'] ?? ''}',
+                          'colors': product['colors'] is List ? (product['colors'] as List).join(', ') : '${product['colors'] ?? ''}',
+                          'color_codes': product['color_codes'] is List ? (product['color_codes'] as List).join(', ') : '${product['color_codes'] ?? ''}',
                         }))),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(name, style: const TextStyle(fontWeight: FontWeight.w600, color: KanvaColors.textDark)),

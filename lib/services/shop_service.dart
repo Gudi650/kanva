@@ -97,6 +97,7 @@ class ShopService {
     required String typeId,
     required String sizes,
     required String colors,
+    required String colorCodes,
     required String description,
   }) async {
     final shop = await getMine();
@@ -117,6 +118,7 @@ class ShopService {
         'description': description,
         'sizes': _parts(sizes),
         'colors': _parts(colors),
+        'color_codes': _parts(colorCodes),
         if (typeId.isNotEmpty) 'type_id': typeId,
       });
     } on PostgrestException catch (e) {
@@ -145,6 +147,7 @@ class ShopService {
     required int stock,
     required String sizes,
     required String colors,
+    required String colorCodes,
     required String description,
     required String typeId,
   }) async {
@@ -156,6 +159,7 @@ class ShopService {
         'description': description,
         'sizes': _parts(sizes),
         'colors': _parts(colors),
+        'color_codes': _parts(colorCodes),
         'type_id': typeId.isEmpty ? null : typeId,
       }).eq('id', id);
     } on PostgrestException catch (e) {
