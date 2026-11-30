@@ -23,22 +23,18 @@ class _SplashScreenState extends State<SplashScreen> {
     Timer(const Duration(seconds: 2), () async {
       if (!mounted) return;
       final session = supabase.auth.currentSession;
-      final remember = (await SharedPreferences.getInstance()).getBool('remember_me') ?? true;
+      final prefs = await SharedPreferences.getInstance();
+      final remember = prefs.getBool('remember_me') ?? true;
+      final seen = prefs.getBool('seen_welcome') ?? false;
       if (!mounted) return;
       if (session != null && !remember) {
         await supabase.auth.signOut();
         if (!mounted) return;
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const Welcome(next: Signin())),
-        );
-        return;
       }
+      final home = session != null && remember ? const Navigation() : const Signin();
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(
-          builder: (_) => Welcome(next: session != null ? const Navigation() : const Signin()),
-        ),
+        MaterialPageRoute(builder: (_) => seen ? home : Welcome(next: home)),
       );
     });
   }

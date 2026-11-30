@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:untitled1/theme/theme.dart';
 
 class Welcome extends StatefulWidget {
@@ -54,7 +55,10 @@ class _WelcomeState extends State<Welcome> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
-  void _done() {
+  void _done() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('seen_welcome', true);
+    if (!mounted) return;
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (_) => widget.next),
