@@ -28,7 +28,7 @@ class _WelcomeState extends State<Welcome> with SingleTickerProviderStateMixin {
     _motion =
         AnimationController(
             vsync: this,
-            duration: const Duration(milliseconds: 9000),
+            duration: Duration(milliseconds: _PhotoScene.frames.length * 340),
           )
           ..addListener(_onFilm)
           ..forward();
@@ -273,6 +273,10 @@ class _WelcomeState extends State<Welcome> with SingleTickerProviderStateMixin {
 
 class _PhotoScene extends StatelessWidget {
   static const frames = [
+    'assets/welcome/pen0.jpg',
+    'assets/welcome/pen1.jpg',
+    'assets/welcome/pen2.jpg',
+    'assets/welcome/pen3.jpg',
     'assets/welcome/film00.jpg',
     'assets/welcome/film01.jpg',
     'assets/welcome/film02.jpg',
@@ -291,17 +295,16 @@ class _PhotoScene extends StatelessWidget {
     'assets/welcome/film15.jpg',
     'assets/welcome/film16.jpg',
     'assets/welcome/film17.jpg',
-    'assets/welcome/film18.jpg',
     'assets/welcome/film19.jpg',
-    'assets/welcome/film20.jpg',
     'assets/welcome/film21.jpg',
-    'assets/welcome/film22.jpg',
     'assets/welcome/film23.jpg',
     'assets/welcome/film24.jpg',
     'assets/welcome/film25.jpg',
   ];
 
-  static const ends = [7, 18, 25];
+  static const ends = [11, 21, 26];
+  static const bikeStart = 17;
+  static const bikeEnd = 21;
 
   static int chapterOf(int frame) {
     for (var i = 0; i < ends.length; i++) {
@@ -315,6 +318,11 @@ class _PhotoScene extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset(frames[index], fit: BoxFit.contain);
+    final riding = index >= bikeStart && index <= bikeEnd;
+    final dx = riding ? (index - bikeStart) * 36.0 : 0.0;
+    return Transform.translate(
+      offset: Offset(dx, 0),
+      child: Image.asset(frames[index], fit: BoxFit.contain),
+    );
   }
 }
