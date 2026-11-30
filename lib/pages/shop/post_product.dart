@@ -121,8 +121,19 @@ class _PostProductState extends State<PostProduct> {
             onTap: () async {
               final name = _name.text.trim();
               final price = double.tryParse(_price.text.trim());
-              if (name.isEmpty || price == null || _busy) return;
-              if (_types.isNotEmpty && _typeId.isEmpty) return;
+              if (_busy) return;
+              if (name.isEmpty) {
+                showAppError(context, 'Enter a product name');
+                return;
+              }
+              if (price == null) {
+                showAppError(context, 'Enter a valid price');
+                return;
+              }
+              if (_types.isNotEmpty && _typeId.isEmpty) {
+                showAppError(context, 'Choose a type');
+                return;
+              }
               if (_colorCodes.any((c) => c.isEmpty)) {
                 showAppError(context, 'Pick a shade for each color');
                 return;
