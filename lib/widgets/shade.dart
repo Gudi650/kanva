@@ -76,29 +76,141 @@ Future<Color?> pickShade(BuildContext context, Color start) {
   return showDialog<Color>(
     context: context,
     builder: (ctx) => AlertDialog(
-      backgroundColor: KanvaColors.background,
-      content: StatefulBuilder(
-        builder: (ctx, setLocal) {
-          final hsv = HSVColor.fromColor(color);
-          void paint(HSVColor next) => setLocal(() => color = next.toColor());
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircleAvatar(radius: 28, backgroundColor: color),
-              const SizedBox(height: 12),
-              Slider(value: hsv.hue, max: 360, activeColor: KanvaColors.primary, onChanged: (v) => paint(hsv.withHue(v))),
-              Slider(value: hsv.saturation, activeColor: KanvaColors.primary, onChanged: (v) => paint(hsv.withSaturation(v))),
-              Slider(value: hsv.value, activeColor: KanvaColors.primary, onChanged: (v) => paint(hsv.withValue(v))),
-            ],
-          );
-        },
-      ),
+      backgroundColor: const Color(0xFF2A2A2A),
+      contentPadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      content: _ShadeBoard(start: start, onChanged: (c) => color = c),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-        TextButton(onPressed: () => Navigator.pop(ctx, color), child: const Text('Use')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel', style: TextStyle(color: Colors.white70))),
+        TextButton(onPressed: () => Navigator.pop(ctx, color), child: const Text('Use', style: TextStyle(color: KanvaColors.cream))),
       ],
     ),
   );
+}
+
+class _ShadeBoard extends StatefulWidget {
+  final Color start;
+  final ValueChanged<Color> onChanged;
+  const _ShadeBoard({required this.start, required this.onChanged});
+
+  @override
+  State<_ShadeBoard> createState() => _ShadeBoardState();
+}
+
+class _ShadeBoardState extends State<_ShadeBoard> {
+  late HSVColor hsv = HSVColor.fromColor(widget.start);
+
+  void _set(HSVColor next) {
+    setState(() => hsv = next);
+    widget.onChanged(next.toColor());
+  }
+
+  void _square(Offset local, Size size) {
+    final s = (local.dx / size.width).clamp(0.0, 1.0);
+    final v = (1 - local.dy / size.height).clamp(0.0, 1.0);
+    _set(hsv.withSaturation(s).withValue(v));
+  }
+
+  void _hue(Offset local, double width) {
+    _set(hsv.withHue((local.dx / width).clamp(0.0, 1.0) * 360));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const square = Size(190, 150);
+    const bar = 260.0;
+    final hue = HSVColor.fromAHSV(1, hsv.hue, 1, 1).toColor();
+    return SizedBox(
+      width: bar,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: square.height,
+            child: Row(
+              children: [
+                Container(width: 64, height: square.height, color: hsv.toColor()),
+                const SizedBox(width: 6),
+                GestureDetector(
+                  onPanDown: (d) => _square(d.localPosition, square),
+                  onPanUpdate: (d) => _square(d.localPosition, square),
+                  child: SizedBox(
+                    width: square.width,
+                    height: square.height,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        DecoratedBox(
+                          decoration: BoxDecoration(gradient: LinearGradient(colors: [Colors.white, hue])),
+                          child: const DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Colors.transparent, Colors.black],
+                              ),
+                            ),
+                            child: SizedBox(width: 190, height: 150),
+                          ),
+                        ),
+                        Positioned(
+                          left: hsv.saturation * square.width - 8,
+                          top: (1 - hsv.value) * square.height - 8,
+                          child: Container(
+                            width: 16,
+                            height: 16,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          GestureDetector(
+            onPanDown: (d) => _hue(d.localPosition, bar),
+            onPanUpdate: (d) => _hue(d.localPosition, bar),
+            child: SizedBox(
+              width: bar,
+              height: 22,
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.centerLeft,
+                children: [
+                  Container(
+                    height: 10,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      gradient: LinearGradient(
+                        colors: [for (var i = 0; i <= 12; i++) HSVColor.fromAHSV(1, i * 30.0, 1, 1).toColor()],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: (hsv.hue / 360) * bar - 11,
+                    child: Container(
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: hue,
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class ShadeDots extends StatelessWidget {
