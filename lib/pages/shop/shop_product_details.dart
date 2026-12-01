@@ -36,6 +36,8 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
   bool _busy = false;
   late List<String> _urls;
   final List<Uint8List> _new = [];
+  int _shot = 0;
+  final _page = PageController();
 
   @override
   void initState() {
@@ -66,6 +68,7 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
 
   @override
   void dispose() {
+    _page.dispose();
     _name.dispose();
     _price.dispose();
     _desc.dispose();
@@ -83,27 +86,57 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(20, 16, 20, bottom + 24),
         children: [
-          SizedBox(
-            height: 200,
-            child: PageView(
-              children: [
-                if (_urls.isEmpty && _new.isEmpty)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: const ProductPhoto('', height: 200, width: double.infinity),
+          Stack(
+            children: [
+              SizedBox(
+                height: 200,
+                child: PageView(
+                  controller: _page,
+                  onPageChanged: (i) => setState(() => _shot = i),
+                  children: [
+                    if (_urls.isEmpty && _new.isEmpty)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
+                        child: const ProductPhoto('', height: 200, width: double.infinity),
+                      ),
+                    for (final src in _urls)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
+                        child: ProductPhoto(src, height: 200, width: double.infinity),
+                      ),
+                    for (final bytes in _new)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
+                        child: Image.memory(bytes, height: 200, width: double.infinity, fit: BoxFit.cover),
+                      ),
+                  ],
+                ),
+              ),
+              if (_edit && (_urls.isNotEmpty || _new.isNotEmpty))
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        if (_shot < _urls.length) {
+                          _urls.removeAt(_shot);
+                        } else {
+                          _new.removeAt(_shot - _urls.length);
+                        }
+                        final last = _urls.length + _new.length - 1;
+                        if (_shot > last) _shot = last < 0 ? 0 : last;
+                      });
+                      if (_page.hasClients && _urls.length + _new.length > 0) _page.jumpToPage(_shot);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                      child: const Icon(Icons.close, size: 18, color: Colors.white),
+                    ),
                   ),
-                for (final src in _urls)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: ProductPhoto(src, height: 200, width: double.infinity),
-                  ),
-                for (final bytes in _new)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: Image.memory(bytes, height: 200, width: double.infinity, fit: BoxFit.cover),
-                  ),
-              ],
-            ),
+                ),
+            ],
           ),
           const SizedBox(height: 8),
           SizedBox(
@@ -116,7 +149,7 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
                     padding: const EdgeInsets.only(right: 8),
                     child: Stack(children: [
                       ClipRRect(borderRadius: BorderRadius.circular(12), child: ProductPhoto(_urls[i], width: 72, height: 72)),
-                      if (_edit) Positioned(top: 0, right: 0, child: GestureDetector(onTap: () => setState(() => _urls.removeAt(i)), child: const Icon(Icons.close, size: 18, color: Colors.white))),
+                      if (_edit) Positioned(top: 2, right: 2, child: GestureDetector(onTap: () => setState(() => _urls.removeAt(i)), child: Container(padding: const EdgeInsets.all(2), decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle), child: const Icon(Icons.close, size: 14, color: Colors.white)))),
                     ]),
                   ),
                 for (var i = 0; i < _new.length; i++)
@@ -124,7 +157,7 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
                     padding: const EdgeInsets.only(right: 8),
                     child: Stack(children: [
                       ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.memory(_new[i], width: 72, height: 72, fit: BoxFit.cover)),
-                      if (_edit) Positioned(top: 0, right: 0, child: GestureDetector(onTap: () => setState(() => _new.removeAt(i)), child: const Icon(Icons.close, size: 18, color: Colors.white))),
+                      if (_edit) Positioned(top: 2, right: 2, child: GestureDetector(onTap: () => setState(() => _new.removeAt(i)), child: Container(padding: const EdgeInsets.all(2), decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle), child: const Icon(Icons.close, size: 14, color: Colors.white)))),
                     ]),
                   ),
                 if (_edit)
