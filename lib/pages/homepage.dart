@@ -34,38 +34,13 @@ class _HomepageState extends State<Homepage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color.fromRGBO(228, 235, 255, 1),
-      body: RefreshIndicator(
-        color: const Color.fromRGBO(85, 101, 175, 1),
-        onRefresh: () async {
-          setState(() {
-            categories = categoriesService.getAllCategories();
-            _load++;
-          });
-          await categories;
-        },
-        child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.fromLTRB(
-                12,
-                MediaQuery.paddingOf(context).top + 8,
-                12,
-                20,
-              ),
-              decoration: const BoxDecoration(
-                color: Color.fromRGBO(85, 101, 175, 1),
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(32),
-                  bottomRight: Radius.circular(32),
-                ),
-              ),
-              child: Column(
-                children: [
-                  Row(
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            color: const Color.fromRGBO(85, 101, 175, 1),
+            padding: EdgeInsets.fromLTRB(12, MediaQuery.paddingOf(context).top + 8, 12, 12),
+            child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       //account activity button
@@ -120,32 +95,52 @@ class _HomepageState extends State<Homepage> {
                         ),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 20),
-
-                  //search bar
-                  TextField(
-                    decoration: InputDecoration(
-                      hintText: 'Search',
-                      hintStyle: GoogleFonts.inknutAntiqua(
-                        color: Colors.grey[600],
-                        fontSize: 16,
-                        letterSpacing: 2,
-                      ),
-                      prefixIcon: const Icon(Icons.search),
-                      filled: true,
-                      fillColor: const Color.fromRGBO(245, 245, 245, 1),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(60),
-                        borderSide: BorderSide.none,
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                  ),
-                  SizedBox(height: 10.0),
-                ],
-              ),
             ),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              color: const Color.fromRGBO(85, 101, 175, 1),
+              onRefresh: () async {
+                setState(() {
+                  categories = categoriesService.getAllCategories();
+                  _load++;
+                });
+                await categories;
+              },
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 20),
+                      decoration: const BoxDecoration(
+                        color: Color.fromRGBO(85, 101, 175, 1),
+                        borderRadius: BorderRadius.only(
+                          bottomLeft: Radius.circular(32),
+                          bottomRight: Radius.circular(32),
+                        ),
+                      ),
+                      child: TextField(
+                        decoration: InputDecoration(
+                          hintText: 'Search',
+                          hintStyle: GoogleFonts.inknutAntiqua(
+                            color: Colors.grey[600],
+                            fontSize: 16,
+                            letterSpacing: 2,
+                          ),
+                          prefixIcon: const Icon(Icons.search),
+                          filled: true,
+                          fillColor: const Color.fromRGBO(245, 245, 245, 1),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(60),
+                            borderSide: BorderSide.none,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                      ),
+                    ),
             /*
 
             SizedBox(height: 10.0),
@@ -318,9 +313,12 @@ class _HomepageState extends State<Homepage> {
             //cards for the products
             Products(key: ValueKey(_load), category: selectedCategory),
             const SizedBox(height: 100),
-          ],
-        ),
-        ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
