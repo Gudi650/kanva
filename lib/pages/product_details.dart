@@ -8,6 +8,7 @@ import 'checkout.dart';
 import '../widgets/three_dot_loader.dart';
 import '../widgets/shade.dart';
 import '../widgets/product_photo.dart';
+import '../widgets/app_error.dart';
 
 class ProductDetails extends StatefulWidget {
   final Map<String, String> product;
@@ -26,6 +27,7 @@ class _ProductDetailsState extends State<ProductDetails> {
   final _favs = FavouriteService();
   final _cart = CartService();
   bool _liked = false;
+  bool _favBusy = false;
   bool _cartBusy = false;
   int _shot = 0;
   List<String> _sizes = [];
@@ -57,13 +59,25 @@ class _ProductDetailsState extends State<ProductDetails> {
 
   Future<void> _toggleFav() async {
     final id = widget.product['id'] ?? '';
-    if (id.isEmpty) return;
-    if (_liked) {
-      await _favs.removeFromFavourites(id);
-    } else {
-      await _favs.addToFavourites(id);
+    if (id.isEmpty || _favBusy) return;
+    final had = _liked;
+    setState(() {
+      _liked = !had;
+      _favBusy = true;
+    });
+    try {
+      if (had) {
+        await _favs.removeFromFavourites(id);
+      } else {
+        await _favs.addToFavourites(id);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _liked = had);
+      showAppError(context, e);
+    } finally {
+      if (mounted) setState(() => _favBusy = false);
     }
-    if (mounted) setState(() => _liked = !_liked);
   }
 
 

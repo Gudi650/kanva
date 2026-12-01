@@ -5,6 +5,7 @@ import '../pages/product_details.dart';
 import '../services/favourite_service.dart';
 import 'skeleton.dart';
 import 'product_photo.dart';
+import 'app_error.dart';
 
 class Products extends StatefulWidget {
   final String category;
@@ -21,6 +22,7 @@ class _ProductsState extends State<Products> {
   final _favs = FavouriteService();
   late Future <List<Map<String, dynamic>>> products;
   Set<String> _favIds = {};
+  final Set<String> _favBusy = {};
 
   @override
   void initState() {
@@ -37,15 +39,29 @@ class _ProductsState extends State<Products> {
   }
 
   Future<void> _toggleFav(String id) async {
-    if (id.isEmpty) return;
-    if (_favIds.contains(id)) {
-      await _favs.removeFromFavourites(id);
-      _favIds.remove(id);
-    } else {
-      await _favs.addToFavourites(id);
-      _favIds.add(id);
+    if (id.isEmpty || _favBusy.contains(id)) return;
+    final had = _favIds.contains(id);
+    setState(() {
+      _favBusy.add(id);
+      if (had) {
+        _favIds.remove(id);
+      } else {
+        _favIds.add(id);
+      }
+    });
+    try {
+      if (had) {
+        await _favs.removeFromFavourites(id);
+      } else {
+        await _favs.addToFavourites(id);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => had ? _favIds.add(id) : _favIds.remove(id));
+      showAppError(context, e);
+    } finally {
+      if (mounted) setState(() => _favBusy.remove(id));
     }
-    if (mounted) setState(() {});
   }
 
   String _categoryOf(Map<String, dynamic> row) =>

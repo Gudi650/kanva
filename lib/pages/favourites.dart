@@ -4,6 +4,7 @@ import '../services/favourite_service.dart';
 import '../widgets/skeleton.dart';
 import 'product_details.dart';
 import '../widgets/product_photo.dart';
+import '../widgets/app_error.dart';
 
 class FavouritesStore {
   static final items = <Map<String, String>>[];
@@ -114,8 +115,15 @@ class _FavouritesState extends State<Favourites> {
                     ),
                     IconButton(
                       onPressed: () async {
-                        await _service.removeFromFavourites(id);
-                        await _load();
+                        final row = _items[i];
+                        setState(() => _items.removeAt(i));
+                        try {
+                          await _service.removeFromFavourites(id);
+                        } catch (e) {
+                          if (!mounted) return;
+                          setState(() => _items.insert(i, row));
+                          showAppError(context, e);
+                        }
                       },
                       icon: const Icon(Icons.favorite, color: KanvaColors.pinkFav),
                     ),
