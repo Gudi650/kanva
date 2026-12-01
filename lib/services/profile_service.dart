@@ -19,6 +19,17 @@ class ProfileService {
     };
   }
 
+  //read the saved photo using the logged-in user, not the public link
+  Future<Uint8List?> loadAvatar() async {
+    final user = supabase.auth.currentUser;
+    if (user == null) return null;
+    try {
+      return await supabase.storage.from('avatars').download('${user.id}/avatar.jpg');
+    } catch (_) {
+      return null;
+    }
+  }
+
   //upload one square photo and save its link on the profile
   Future<String> setAvatar(Uint8List bytes) async {
     final user = supabase.auth.currentUser;

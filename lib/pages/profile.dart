@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
@@ -24,7 +26,9 @@ class _AccountActivityState extends State<AccountActivity> {
 
   Map<String, dynamic> _profile = {};
   List<Map<String, dynamic>> _orders = [];
+  Uint8List? _avatar;
   bool _loading = true;
+  bool _avatarBusy = false;
 
   @override
   void initState() {
@@ -34,7 +38,9 @@ class _AccountActivityState extends State<AccountActivity> {
 
   //pick a photo, crop it to a square, then save it
   Future<void> _pickAvatar() async {
+
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+
     if (picked == null) return;
     final cropped = await ImageCropper().cropImage(
       sourcePath: picked.path,
@@ -48,11 +54,17 @@ class _AccountActivityState extends State<AccountActivity> {
       ],
     );
     if (cropped == null || !mounted) return;
+    final bytes = await cropped.readAsBytes();
+    final previous = _avatar;
+    setState(() { _avatarBusy = true; _avatar = bytes; });
     try {
-      final url = await ProfileService().setAvatar(await cropped.readAsBytes());
-      if (mounted) setState(() => _profile['avatar'] = url);
+      await ProfileService().setAvatar(bytes);
     } catch (e) {
-      if (mounted) showAppError(context, e);
+      if (!mounted) return;
+      setState(() => _avatar = previous);
+      showAppError(context, e);
+    } finally {
+      if (mounted) setState(() => _avatarBusy = false);
     }
   }
 
@@ -62,7 +74,8 @@ class _AccountActivityState extends State<AccountActivity> {
     try {
       orders = await OrderService().getMyOrders();
     } catch (_) {}
-    if (mounted) setState(() { _profile = row; _orders = orders; _loading = false; });
+    final photo = await ProfileService().loadAvatar();
+    if (mounted) setState(() { _profile = row; _orders = orders; _avatar = photo; _loading = false; });
   }
 
 
@@ -94,17 +107,22 @@ class _AccountActivityState extends State<AccountActivity> {
                       CircleAvatar(
                         radius: 46,
                         backgroundColor: KanvaColors.accent,
-                        backgroundImage: '${_profile['avatar'] ?? ''}'.startsWith('http')
-                            ? NetworkImage('${_profile['avatar']}')
+                        backgroundImage: _avatar == null ? null : MemoryImage(_avatar!),
+                        child: _avatar == null
+                            ? const Icon(Icons.person, size: 48, color: KanvaColors.primary)
                             : null,
-                        child: '${_profile['avatar'] ?? ''}'.startsWith('http')
-                            ? null
-                            : const Icon(Icons.person, size: 48, color: KanvaColors.primary),
                       ),
+                      if (_avatarBusy)
+                        Container(
+                          width: 92,
+                          height: 92,
+                          decoration: const BoxDecoration(color: Colors.black38, shape: BoxShape.circle),
+                          child: const Center(child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+                        ),
                       Positioned(
                         bottom: 0, right: 0,
                         child: GestureDetector(
-                          onTap: _pickAvatar,
+                          onTap: _avatarBusy ? null : _pickAvatar,
                           child: Container(
                             padding: const EdgeInsets.all(6),
                             decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
