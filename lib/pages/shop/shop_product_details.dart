@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../theme/theme.dart';
 import '../../services/products_service.dart';
 import '../../services/shop_service.dart';
@@ -31,10 +34,13 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
   List<String> _colorCodes = [];
   bool _edit = false;
   bool _busy = false;
+  late List<String> _urls;
+  final List<Uint8List> _new = [];
 
   @override
   void initState() {
     super.initState();
+    _urls = imageUrls(widget.product);
     _hidden = widget.product['hidden'] == 'true';
     _typeId = widget.product['type_id'] ?? '';
     _colorNames = splitShades(widget.product['colors'] ?? '');
@@ -77,9 +83,62 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(20, 16, 20, bottom + 24),
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: ProductPhoto(widget.product['image'], height: 200, width: double.infinity),
+          SizedBox(
+            height: 200,
+            child: PageView(
+              children: [
+                if (_urls.isEmpty && _new.isEmpty)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: const ProductPhoto('', height: 200, width: double.infinity),
+                  ),
+                for (final src in _urls)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: ProductPhoto(src, height: 200, width: double.infinity),
+                  ),
+                for (final bytes in _new)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: Image.memory(bytes, height: 200, width: double.infinity, fit: BoxFit.cover),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 72,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (var i = 0; i < _urls.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Stack(children: [
+                      ClipRRect(borderRadius: BorderRadius.circular(12), child: ProductPhoto(_urls[i], width: 72, height: 72)),
+                      if (_edit) Positioned(top: 0, right: 0, child: GestureDetector(onTap: () => setState(() => _urls.removeAt(i)), child: const Icon(Icons.close, size: 18, color: Colors.white))),
+                    ]),
+                  ),
+                for (var i = 0; i < _new.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Stack(children: [
+                      ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.memory(_new[i], width: 72, height: 72, fit: BoxFit.cover)),
+                      if (_edit) Positioned(top: 0, right: 0, child: GestureDetector(onTap: () => setState(() => _new.removeAt(i)), child: const Icon(Icons.close, size: 18, color: Colors.white))),
+                    ]),
+                  ),
+                if (_edit)
+                  GestureDetector(
+                    onTap: _addPhotos,
+                    child: Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(color: KanvaColors.inputBg, borderRadius: BorderRadius.circular(12)),
+                      child: const Icon(Icons.add_a_photo_outlined, color: KanvaColors.primary),
+                    ),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
           if (_hidden) ...[
@@ -151,8 +210,8 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
               'sizes': _sizes.text,
               'colors': _colors.text,
               'color_codes': _colorCodes.join(', '),
-              'image': widget.product['image'] ?? '',
-              'images': widget.product['images'] ?? '',
+              'image': _urls.isEmpty ? '' : _urls.first,
+              'images': _urls.join('|'),
               'shop_id': 'shop',
             }))),
           ),
@@ -175,6 +234,7 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
     }
     setState(() => _busy = true);
     try {
+      final urls = await ShopService().setImages(widget.product['id'] ?? '', _urls, _new);
       await ShopService().updateProduct(
         id: widget.product['id'] ?? '',
         name: _name.text.trim(),
@@ -186,7 +246,7 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
         description: _desc.text.trim(),
         typeId: _typeId,
       );
-      if (mounted) setState(() => _edit = false);
+      if (mounted) setState(() { _edit = false; _urls = urls; _new.clear(); });
     } catch (e) {
       if (mounted) showAppError(context, e);
     } finally {
@@ -224,6 +284,13 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
       _edit ? _field(c, hint) : Text(c.text, style: GoogleFonts.inknutAntiqua(fontSize: 14, color: KanvaColors.textDark)),
     ],
   ));
+
+  Future<void> _addPhotos() async {
+    final picked = await ImagePicker().pickMultiImage(imageQuality: 70);
+    if (picked.isEmpty || !mounted) return;
+    final bytes = <Uint8List>[for (final f in picked) await f.readAsBytes()];
+    setState(() => _new.addAll(bytes));
+  }
 
   void _onColors(String raw) {
     final names = splitShades(raw);

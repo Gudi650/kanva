@@ -167,6 +167,49 @@ class ShopService {
     }
   }
 
+  Future<List<String>> setImages(String id, List<String> keep, List<Uint8List> added) async {
+    try {
+      final old = await supabase.from('product_images').select('url').eq('product_id', id);
+      final keepSet = keep.toSet();
+      final drop = [for (final row in old) if (!keepSet.contains('${row['url']}')) '${row['url']}'];
+      await supabase.from('product_images').delete().eq('product_id', id);
+      final userId = supabase.auth.currentUser?.id ?? '';
+      if (added.isNotEmpty && userId.isEmpty) throw Exception('User is not logged in');
+      final rows = <Map<String, dynamic>>[
+        for (var i = 0; i < keep.length; i++) {'product_id': id, 'url': keep[i], 'position': i},
+      ];
+      final stamp = DateTime.now().millisecondsSinceEpoch;
+      for (var i = 0; i < added.length; i++) {
+        final path = '$userId/$id/${stamp}_$i.jpg';
+        await supabase.storage.from('product-images').uploadBinary(
+          path,
+          added[i],
+          fileOptions: const FileOptions(contentType: 'image/jpeg'),
+        );
+        rows.add({
+          'product_id': id,
+          'url': supabase.storage.from('product-images').getPublicUrl(path),
+          'position': keep.length + i,
+        });
+      }
+      if (rows.isNotEmpty) await supabase.from('product_images').insert(rows);
+      final paths = [
+        for (final url in drop)
+          if (url.contains('/product-images/')) Uri.decodeComponent(url.split('/product-images/').last.split('?').first),
+      ];
+      if (paths.isNotEmpty) {
+        try {
+          await supabase.storage.from('product-images').remove(paths);
+        } catch (_) {}
+      }
+      return [for (final row in rows) '${row['url']}'];
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
+    } on StorageException catch (e) {
+      throw Exception(e.message);
+    }
+  }
+
   Future<void> updateProduct({
     required String id,
     required String name,

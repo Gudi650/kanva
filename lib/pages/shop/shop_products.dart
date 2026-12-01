@@ -152,7 +152,16 @@ class _ShopProductsState extends State<ShopProducts> {
                             topLeft: Radius.circular(20),
                             topRight: Radius.circular(20),
                           ),
-                          child: ProductPhoto(p['image'], height: 140, width: double.infinity),
+                          child: SizedBox(
+                            height: 140,
+                            width: double.infinity,
+                            child: PageView(
+                              children: [
+                                for (final src in imageUrls(p).isEmpty ? [p['image'] ?? ''] : imageUrls(p))
+                                  ProductPhoto(src, height: 140, width: double.infinity),
+                              ],
+                            ),
+                          ),
                         ),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
