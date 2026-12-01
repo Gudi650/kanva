@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../main.dart';
 
 class ProfileService {
@@ -12,7 +15,28 @@ class ProfileService {
       'phone': row?['phone'] ?? '',
       'location': row?['location'] ?? '',
       'email': user.email ?? '',
+      'avatar': row?['avatar'] ?? '',
     };
   }
-  
+
+  //upload one square photo and save its link on the profile
+  Future<String> setAvatar(Uint8List bytes) async {
+    final user = supabase.auth.currentUser;
+    if (user == null) throw Exception('User is not logged in');
+    final path = '${user.id}/avatar.jpg';
+    try {
+      await supabase.storage.from('avatars').uploadBinary(
+        path,
+        bytes,
+        fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true),
+      );
+      final url = '${supabase.storage.from('avatars').getPublicUrl(path)}?t=${DateTime.now().millisecondsSinceEpoch}';
+      await supabase.from('profiles').update({'avatar': url}).eq('id', user.id);
+      return url;
+    } on StorageException catch (e) {
+      throw Exception(e.message);
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
+    }
+  }
 }

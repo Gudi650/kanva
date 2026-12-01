@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:image_cropper/image_cropper.dart';
+import 'package:image_picker/image_picker.dart';
 import '../theme/theme.dart';
+import '../widgets/app_error.dart';
 import 'logout.dart';
 import 'shop/create_shop.dart';
 import 'shop/shop_nav.dart';
@@ -27,6 +30,30 @@ class _AccountActivityState extends State<AccountActivity> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  //pick a photo, crop it to a square, then save it
+  Future<void> _pickAvatar() async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (picked == null) return;
+    final cropped = await ImageCropper().cropImage(
+      sourcePath: picked.path,
+      maxWidth: 400,
+      maxHeight: 400,
+      compressQuality: 60,
+      aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
+      uiSettings: [
+        AndroidUiSettings(toolbarTitle: 'Crop photo', lockAspectRatio: true),
+        IOSUiSettings(title: 'Crop photo', aspectRatioLockEnabled: true),
+      ],
+    );
+    if (cropped == null || !mounted) return;
+    try {
+      final url = await ProfileService().setAvatar(await cropped.readAsBytes());
+      if (mounted) setState(() => _profile['avatar'] = url);
+    } catch (e) {
+      if (mounted) showAppError(context, e);
+    }
   }
 
   Future<void> _load() async {
@@ -67,14 +94,22 @@ class _AccountActivityState extends State<AccountActivity> {
                       CircleAvatar(
                         radius: 46,
                         backgroundColor: KanvaColors.accent,
-                        child: const Icon(Icons.person, size: 48, color: KanvaColors.primary),
+                        backgroundImage: '${_profile['avatar'] ?? ''}'.startsWith('http')
+                            ? NetworkImage('${_profile['avatar']}')
+                            : null,
+                        child: '${_profile['avatar'] ?? ''}'.startsWith('http')
+                            ? null
+                            : const Icon(Icons.person, size: 48, color: KanvaColors.primary),
                       ),
                       Positioned(
                         bottom: 0, right: 0,
-                        child: Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                          child: const Icon(Icons.edit, size: 14, color: KanvaColors.primary),
+                        child: GestureDetector(
+                          onTap: _pickAvatar,
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                            child: const Icon(Icons.edit, size: 14, color: KanvaColors.primary),
+                          ),
                         ),
                       ),
                     ],
