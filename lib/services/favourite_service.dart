@@ -18,7 +18,7 @@ class FavouriteService {
     try {
       //get the favourites of the logged in user
       final favourites = await supabase.from('favourites')
-                                        .select('*,products(*,shops(name))')
+                                        .select('*,products(*,shops(name),product_images(url,position))')
                                         .eq('user_id', UserId.getLoggedInUserId());
       if (favourites.isNotEmpty) {
         return List<Map<String, dynamic>>.from(favourites);

@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
 import '../../services/shop_service.dart';
 import '../../widgets/skeleton.dart';
+import '../../widgets/product_photo.dart';
 import 'shop_product_details.dart';
 import 'post_product.dart';
 
@@ -55,6 +56,8 @@ class _ShopProductsState extends State<ShopProducts> {
     'category': row['categories'] is Map ? '${row['categories']['name'] ?? ''}' : '',
     'type': row['types'] is Map ? '${row['types']['name'] ?? ''}' : '',
     'type_id': row['types'] is Map ? '${row['types']['id'] ?? ''}' : '${row['type_id'] ?? ''}',
+    'image': coverOf(row),
+    'images': imageUrls(row).join('|'),
   };
 
   @override
@@ -149,12 +152,7 @@ class _ShopProductsState extends State<ShopProducts> {
                             topLeft: Radius.circular(20),
                             topRight: Radius.circular(20),
                           ),
-                          child: Image.asset(
-                            'assets/images/shirt.jpg',
-                            height: 140,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                          ),
+                          child: ProductPhoto(p['image'], height: 140, width: double.infinity),
                         ),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),

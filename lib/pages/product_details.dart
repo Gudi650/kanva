@@ -7,6 +7,7 @@ import '../services/cart_service.dart';
 import 'checkout.dart';
 import '../widgets/three_dot_loader.dart';
 import '../widgets/shade.dart';
+import '../widgets/product_photo.dart';
 
 class ProductDetails extends StatefulWidget {
   final Map<String, String> product;
@@ -26,6 +27,7 @@ class _ProductDetailsState extends State<ProductDetails> {
   final _cart = CartService();
   bool _liked = false;
   bool _cartBusy = false;
+  int _shot = 0;
   List<String> _sizes = [];
   List<Color> _colors = [];
 
@@ -69,6 +71,8 @@ class _ProductDetailsState extends State<ProductDetails> {
   Widget build(BuildContext context) {
     final p = widget.product;
     final top = MediaQuery.paddingOf(context).top;
+    final shots = imageUrls(p);
+    final photos = shots.isEmpty ? [p['image'] ?? kProductFallback] : shots;
     return Scaffold(
       backgroundColor: KanvaColors.background,
       body: Stack(
@@ -83,18 +87,32 @@ class _ProductDetailsState extends State<ProductDetails> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.asset(
-              p['image'] ?? 'assets/images/shirt.jpg',
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                color: KanvaColors.inputBg,
-                        child: const Icon(
-                          Icons.checkroom,
-                          size: 64,
-                          color: KanvaColors.primary,
+                    PageView.builder(
+                      itemCount: photos.length,
+                      onPageChanged: (i) => setState(() => _shot = i),
+                      itemBuilder: (_, i) => ProductPhoto(photos[i], fit: BoxFit.cover),
+                    ),
+                    if (photos.length > 1)
+                      Positioned(
+                        bottom: 28,
+                        left: 0,
+                        right: 0,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            for (var i = 0; i < photos.length; i++)
+                              Container(
+                                width: 7,
+                                height: 7,
+                                margin: const EdgeInsets.symmetric(horizontal: 3),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: i == _shot ? Colors.white : Colors.white54,
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                    ),
                     Positioned(
                       top: top + 8,
                       left: 16,

@@ -7,6 +7,7 @@ import '../../widgets/app_error.dart';
 import '../../widgets/shade.dart';
 import '../../widgets/add_item.dart';
 import '../product_details.dart';
+import '../../widgets/product_photo.dart';
 
 class ShopProductDetails extends StatefulWidget {
   final Map<String, String> product;
@@ -78,7 +79,7 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(20),
-            child: Image.asset('assets/images/shirt.jpg', height: 200, width: double.infinity, fit: BoxFit.cover),
+            child: ProductPhoto(widget.product['image'], height: 200, width: double.infinity),
           ),
           const SizedBox(height: 16),
           if (_hidden) ...[
@@ -150,7 +151,8 @@ class _ShopProductDetailsState extends State<ShopProductDetails> {
               'sizes': _sizes.text,
               'colors': _colors.text,
               'color_codes': _colorCodes.join(', '),
-              'image': 'assets/images/shirt.jpg',
+              'image': widget.product['image'] ?? '',
+              'images': widget.product['images'] ?? '',
               'shop_id': 'shop',
             }))),
           ),

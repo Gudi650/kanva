@@ -4,6 +4,7 @@ import 'package:untitled1/services/products_service.dart';
 import '../pages/product_details.dart';
 import '../services/favourite_service.dart';
 import 'skeleton.dart';
+import 'product_photo.dart';
 
 class Products extends StatefulWidget {
   final String category;
@@ -96,7 +97,10 @@ class _ProductsState extends State<Products> {
         scrollDirection: Axis.horizontal,
         itemCount: list.length,
         itemBuilder: (context, index) {
-          final item = list[index].map((key, value) => MapEntry(key, '${value ?? ''}'));
+          final raw = list[index];
+          final item = raw.map((key, value) => MapEntry(key, '${value ?? ''}'));
+          item['image'] = coverOf(raw);
+          item['images'] = imageUrls(raw).join('|');
           final shop = (list[index]['shops'] as Map?)?['name']?.toString() ?? 'Product Store';
           return GestureDetector(
             onTap: () {
@@ -139,12 +143,7 @@ class _ProductsState extends State<Products> {
                           topLeft: Radius.circular(20.0),
                           topRight: Radius.circular(20.0),
                         ),
-                        child: Image.asset(
-                          item['image'] ?? 'assets/images/shirt.jpg',
-                          height: 150,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                        ),
+                        child: ProductPhoto(item['image'], height: 150, width: double.infinity),
                       ),
                       Positioned(
                         top: 6,

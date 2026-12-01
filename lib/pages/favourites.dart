@@ -3,6 +3,7 @@ import '../theme/theme.dart';
 import '../services/favourite_service.dart';
 import '../widgets/skeleton.dart';
 import 'product_details.dart';
+import '../widgets/product_photo.dart';
 
 class FavouritesStore {
   static final items = <Map<String, String>>[];
@@ -86,7 +87,7 @@ class _FavouritesState extends State<Favourites> {
                   child: Row(children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: Image.asset('assets/images/shirt.jpg', width: 64, height: 64, fit: BoxFit.cover),
+                      child: ProductPhoto(coverOf(product), width: 64, height: 64),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -94,7 +95,8 @@ class _FavouritesState extends State<Favourites> {
                         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductDetails(product: {
                           'name': name,
                           'price': price,
-                          'image': 'assets/images/shirt.jpg',
+                          'image': coverOf(product),
+                          'images': imageUrls(product).join('|'),
                           'id': id,
                           'shop_id': '${product['shop_id'] ?? ''}',
                           'sizes': '${product['sizes'] ?? ''}',

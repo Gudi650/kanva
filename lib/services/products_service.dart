@@ -6,7 +6,7 @@ class ProductsService {
   Future <List<Map<String, dynamic>>> getAllProducts () async {
     //wrap the query in a try-catch block
     try {
-      final products = await supabase.from('products').select('*,categories(name),shops(name)').eq('hidden', false);
+      final products = await supabase.from('products').select('*,categories(name),shops(name),product_images(url,position)').eq('hidden', false);
       if (products.isNotEmpty) {
         return List<Map<String, dynamic>>.from(products);
       }
@@ -23,7 +23,7 @@ class ProductsService {
     try {
       final products = await supabase
           .from('products')
-          .select('*,categories!inner(name),shops(name),types(name)')
+          .select('*,categories!inner(name),shops(name),types(name),product_images(url,position)')
           .eq('categories.name', category)
           .eq('hidden', false);
       if (products.isNotEmpty) {

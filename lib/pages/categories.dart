@@ -5,6 +5,7 @@ import 'favourites.dart';
 import 'product_details.dart';
 import '../services/categories_service.dart';
 import '../widgets/skeleton.dart';
+import '../widgets/product_photo.dart';
 import '../services/products_service.dart';
 
 class Categories extends StatefulWidget {
@@ -210,6 +211,8 @@ class _CategoryItemsState extends State<_CategoryItems> {
                 itemBuilder: (context, index) {
                   final p = shown[index];
                   final item = p.map((key, value) => MapEntry(key, '${value ?? ''}'));
+                  item['image'] = coverOf(p);
+                  item['images'] = imageUrls(p).join('|');
                       final shop = (p['shops'] as Map?)?['name']?.toString() ?? '';
                       return GestureDetector(
                         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductDetails(product: item))),
@@ -226,7 +229,7 @@ class _CategoryItemsState extends State<_CategoryItems> {
                               Stack(children: [
                                 ClipRRect(
                                   borderRadius: const BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20)),
-                                  child: Image.asset(item['image'] ?? 'assets/images/shirt.jpg', height: 150, width: double.infinity, fit: BoxFit.cover),
+                                  child: ProductPhoto(item['image'], height: 150, width: double.infinity),
                                 ),
                                 Positioned(
                                   top: 6, right: 6,

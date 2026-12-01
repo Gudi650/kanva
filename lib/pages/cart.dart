@@ -4,6 +4,7 @@ import '../theme/theme.dart';
 import '../services/cart_service.dart';
 import '../widgets/add_item.dart';
 import '../widgets/skeleton.dart';
+import '../widgets/product_photo.dart';
 import 'checkout.dart';
 
 
@@ -126,7 +127,7 @@ class _CartState extends State<Cart> {
         child: Row(children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: Image.asset('assets/images/shirt.jpg', width: 84, height: 84, fit: BoxFit.cover),
+            child: ProductPhoto(coverOf(product), width: 84, height: 84),
           ),
           const SizedBox(width: 12),
           Expanded(

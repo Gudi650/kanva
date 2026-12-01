@@ -13,7 +13,7 @@ class CartService {
     try {
       final rows = await supabase
           .from('cart_items')
-          .select('*,products(*,shops(name))')
+          .select('*,products(*,shops(name),product_images(url,position))')
           .eq('user_id', _userId);
       return List<Map<String, dynamic>>.from(rows);
     } on PostgrestException catch (e) {

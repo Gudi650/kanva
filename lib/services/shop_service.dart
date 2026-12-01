@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../main.dart';
 import 'user_id.dart';
@@ -99,6 +101,7 @@ class ShopService {
     required String colors,
     required String colorCodes,
     required String description,
+    List<Uint8List> images = const [],
   }) async {
     final shop = await getMine();
     if (shop == null) throw Exception('Create a shop first');
@@ -109,7 +112,7 @@ class ShopService {
           .eq('name', category)
           .maybeSingle();
       if (cat == null) throw Exception('Category not found');
-      await supabase.from('products').insert({
+      final created = await supabase.from('products').insert({
         'shop_id': shop['id'],
         'category_id': cat['id'],
         'name': name,
@@ -120,10 +123,34 @@ class ShopService {
         'colors': _parts(colors),
         'color_codes': _parts(colorCodes),
         if (typeId.isNotEmpty) 'type_id': typeId,
-      });
+      }).select('id').single();
+      await _saveImages('${created['id']}', images);
     } on PostgrestException catch (e) {
       throw Exception(e.message);
+    } on StorageException catch (e) {
+      throw Exception(e.message);
     }
+  }
+
+  Future<void> _saveImages(String productId, List<Uint8List> images) async {
+    if (images.isEmpty) return;
+    final userId = supabase.auth.currentUser?.id ?? '';
+    if (userId.isEmpty) throw Exception('User is not logged in');
+    final rows = <Map<String, dynamic>>[];
+    for (var i = 0; i < images.length; i++) {
+      final path = '$userId/$productId/$i.jpg';
+      await supabase.storage.from('product-images').uploadBinary(
+        path,
+        images[i],
+        fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true),
+      );
+      rows.add({
+        'product_id': productId,
+        'url': supabase.storage.from('product-images').getPublicUrl(path),
+        'position': i,
+      });
+    }
+    await supabase.from('product_images').insert(rows);
   }
 
   Future<List<Map<String, dynamic>>> products() async {
@@ -132,7 +159,7 @@ class ShopService {
     try {
       final rows = await supabase
           .from('products')
-          .select('*,categories(name),types(id, name)')
+          .select('*,categories(name),types(id, name),product_images(url,position)')
           .eq('shop_id', shop['id']);
       return List<Map<String, dynamic>>.from(rows);
     } on PostgrestException catch (e) {

@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../theme/theme.dart';
 import '../../services/products_service.dart';
 import '../../services/shop_service.dart';
@@ -27,6 +30,7 @@ class _PostProductState extends State<PostProduct> {
   List<String> _colorNames = [];
   List<String> _colorCodes = [];
   bool _busy = false;
+  final List<Uint8List> _photos = [];
 
   @override
   void initState() {
@@ -113,6 +117,34 @@ class _PostProductState extends State<PostProduct> {
           ShadeDots(names: _colorNames, codes: _colorCodes, onTap: _pickColor),
           const SizedBox(height: 12),
           _field(_desc, 'Description', Icons.notes_outlined),
+          const SizedBox(height: 16),
+          Text('Photos', style: GoogleFonts.inknutAntiqua(fontSize: 13, color: KanvaColors.textMid)),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 72,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (var i = 0; i < _photos.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.memory(_photos[i], width: 72, height: 72, fit: BoxFit.cover),
+                    ),
+                  ),
+                GestureDetector(
+                  onTap: _addPhotos,
+                  child: Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(color: KanvaColors.inputBg, borderRadius: BorderRadius.circular(12)),
+                    child: const Icon(Icons.add_a_photo_outlined, color: KanvaColors.primary),
+                  ),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 24),
           KButton(
             label: 'Post product',
@@ -150,6 +182,7 @@ class _PostProductState extends State<PostProduct> {
                   colors: _colors.text,
                   colorCodes: _colorCodes.join(', '),
                   description: _desc.text.trim(),
+                  images: _photos,
                 );
                 if (mounted) Navigator.pop(context, true);
               } catch (e) {
@@ -162,6 +195,13 @@ class _PostProductState extends State<PostProduct> {
         ],
       ),
     );
+  }
+
+  Future<void> _addPhotos() async {
+    final picked = await ImagePicker().pickMultiImage(imageQuality: 70);
+    if (picked.isEmpty || !mounted) return;
+    final bytes = <Uint8List>[for (final f in picked) await f.readAsBytes()];
+    setState(() => _photos.addAll(bytes));
   }
 
   void _onColors(String raw) {
