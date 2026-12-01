@@ -198,7 +198,7 @@ class _PostProductState extends State<PostProduct> {
   }
 
   Future<void> _addPhotos() async {
-    final picked = await ImagePicker().pickMultiImage(imageQuality: 70);
+    final picked = await ImagePicker().pickMultiImage(maxWidth: 1200, maxHeight: 1200, imageQuality: 60);
     if (picked.isEmpty || !mounted) return;
     final bytes = <Uint8List>[for (final f in picked) await f.readAsBytes()];
     setState(() => _photos.addAll(bytes));
