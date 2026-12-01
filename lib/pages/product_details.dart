@@ -94,7 +94,7 @@ class _ProductDetailsState extends State<ProductDetails> {
                     ),
                     if (photos.length > 1)
                       Positioned(
-                        bottom: 28,
+                        bottom: 52,
                         left: 0,
                         right: 0,
                         child: Row(
