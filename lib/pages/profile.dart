@@ -11,6 +11,7 @@ import 'shop/shop_nav.dart';
 import '../services/shop_service.dart';
 import '../services/profile_service.dart';
 import '../services/order_service.dart';
+import '../services/favourite_service.dart';
 import 'order_details.dart';
 import 'orders.dart';
 import '../widgets/skeleton.dart';
@@ -29,6 +30,7 @@ class _AccountActivityState extends State<AccountActivity> {
   Uint8List? _avatar;
   bool _loading = true;
   bool _avatarBusy = false;
+  int _saved = 0;
 
   @override
   void initState() {
@@ -42,6 +44,7 @@ class _AccountActivityState extends State<AccountActivity> {
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
 
     if (picked == null) return;
+    
     final cropped = await ImageCropper().cropImage(
       sourcePath: picked.path,
       maxWidth: 400,
@@ -70,12 +73,18 @@ class _AccountActivityState extends State<AccountActivity> {
 
   Future<void> _load() async {
     final row = await ProfileService().getProfile();
+
     var orders = <Map<String, dynamic>>[];
+    
     try {
       orders = await OrderService().getMyOrders();
     } catch (_) {}
     final photo = await ProfileService().loadAvatar();
-    if (mounted) setState(() { _profile = row; _orders = orders; _avatar = photo; _loading = false; });
+    var saved = 0;
+    try {
+      saved = (await FavouriteService().getLoggedInUserFavourites()).length;
+    } catch (_) {}
+    if (mounted) setState(() { _profile = row; _orders = orders; _avatar = photo; _saved = saved; _loading = false; });
   }
 
 
@@ -150,9 +159,9 @@ class _AccountActivityState extends State<AccountActivity> {
                     children: [
                       _StatChip(label: 'Orders', value: _loading ? '–' : '${_orders.length}'),
                       SizedBox(width: 24),
-                      _StatChip(label: 'Saved', value: '12'),
+                      _StatChip(label: 'Saved', value: _loading ? '–' : '$_saved'),
                       SizedBox(width: 24),
-                      _StatChip(label: 'Reviews', value: '4'),
+                      _StatChip(label: 'Reviews', value: '0'),
                     ],
                   ),
                 ],
