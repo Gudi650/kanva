@@ -90,7 +90,7 @@ class _CheckoutState extends State<Checkout> {
               children: [
                 _row('Items', '${widget.items}'),
                 const SizedBox(height: 8),
-                _row('Delivery', 'Free'),
+                _row('Delivery', ' Tsh 0.00'),
                 const SizedBox(height: 8),
                 _row('Total', _tsh(widget.subtotal), valueColor: KanvaColors.primary),
                 const SizedBox(height: 16),
