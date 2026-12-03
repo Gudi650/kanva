@@ -30,6 +30,20 @@ class ProfileService {
     }
   }
 
+  Future<void> updateProfile({required String name, required String phone, required String location}) async {
+    final user = supabase.auth.currentUser;
+    if (user == null) throw Exception('User is not logged in');
+    try {
+      await supabase.from('profiles').update({
+        'full_name': name,
+        'phone': phone,
+        'location': location,
+      }).eq('id', user.id);
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
+    }
+  }
+
   //upload one square photo and save its link on the profile
   Future<String> setAvatar(Uint8List bytes) async {
     final user = supabase.auth.currentUser;

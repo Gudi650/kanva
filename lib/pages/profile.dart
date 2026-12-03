@@ -30,7 +30,12 @@ class _AccountActivityState extends State<AccountActivity> {
   Uint8List? _avatar;
   bool _loading = true;
   bool _avatarBusy = false;
+  bool _edit = false;
+  bool _saving = false;
   int _saved = 0;
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _place = TextEditingController();
 
   @override
   void initState() {
@@ -71,11 +76,48 @@ class _AccountActivityState extends State<AccountActivity> {
     }
   }
 
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _place.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveProfile() async {
+    if (!_edit) {
+      _name.text = '${_profile['full_name'] ?? ''}';
+      _phone.text = '${_profile['phone'] ?? ''}';
+      _place.text = '${_profile['location'] ?? ''}';
+      setState(() => _edit = true);
+      return;
+    }
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      final name = _name.text.trim();
+      final phone = _phone.text.trim();
+      final place = _place.text.trim();
+      await ProfileService().updateProfile(name: name, phone: phone, location: place);
+      if (!mounted) return;
+      setState(() {
+        _profile['full_name'] = name;
+        _profile['phone'] = phone;
+        _profile['location'] = place;
+        _edit = false;
+      });
+    } catch (e) {
+      if (mounted) showAppError(context, e);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   Future<void> _load() async {
     final row = await ProfileService().getProfile();
 
     var orders = <Map<String, dynamic>>[];
-    
+
     try {
       orders = await OrderService().getMyOrders();
     } catch (_) {}
@@ -190,13 +232,13 @@ class _AccountActivityState extends State<AccountActivity> {
                             ],
                           ])
                         : Column(children: [
-                      _InfoTile(icon: Icons.person_outline, label: 'Full Name', value: '${_profile['full_name'] ?? ''}'),
+                      _InfoTile(icon: Icons.person_outline, label: 'Full Name', value: '${_profile['full_name'] ?? ''}', field: _edit ? _name : null),
                       const Divider(height: 1, color: KanvaColors.divider),
                       _InfoTile(icon: Icons.email_outlined, label: 'Email', value: '${_profile['email'] ?? ''}'),
                       const Divider(height: 1, color: KanvaColors.divider),
-                      _InfoTile(icon: Icons.phone_outlined, label: 'Phone', value: '${_profile['phone'] ?? ''}'),
+                      _InfoTile(icon: Icons.phone_outlined, label: 'Phone', value: '${_profile['phone'] ?? ''}', field: _edit ? _phone : null),
                       const Divider(height: 1, color: KanvaColors.divider),
-                      _InfoTile(icon: Icons.location_on_outlined, label: 'Location', value: '${_profile['location'] ?? 'Location Adress'}'),
+                      _InfoTile(icon: Icons.location_on_outlined, label: 'Location', value: '${_profile['location'] ?? ''}'.isEmpty ? 'Location Adress' : '${_profile['location']}', field: _edit ? _place : null),
                     ]),
                   ),
 
@@ -285,7 +327,7 @@ class _AccountActivityState extends State<AccountActivity> {
                     }),
 
                   const SizedBox(height: 12),
-                  KButton(label: 'Save Changes', onTap: () {}),
+                  KButton(label: _edit ? 'Save' : 'Edit', busy: _saving, onTap: _saveProfile),
                   const SizedBox(height: 12),
                   KButton(
                     label: 'Log Out',
@@ -319,17 +361,24 @@ class _InfoTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final String? value;
+  final TextEditingController? field;
 
-  const _InfoTile({required this.icon, required this.label, this.value});
+  const _InfoTile({required this.icon, required this.label, this.value, this.field});
 
   @override
   Widget build(BuildContext context) => ListTile(
     leading: Icon(icon, color: KanvaColors.primary, size: 22),
     title: Text(label, style: const TextStyle(fontSize: 12, color: KanvaColors.textMid)),
-    subtitle: value != null
-        ? Text(value!, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: KanvaColors.textDark))
-        : null,
-    trailing: const Icon(Icons.chevron_right, color: KanvaColors.textLight, size: 20),
+    subtitle: field != null
+        ? TextField(
+            controller: field,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: KanvaColors.textDark),
+            decoration: const InputDecoration(isDense: true, border: InputBorder.none, contentPadding: EdgeInsets.zero),
+          )
+        : value != null
+            ? Text(value!, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: KanvaColors.textDark))
+            : null,
+    trailing: field == null ? const Icon(Icons.chevron_right, color: KanvaColors.textLight, size: 20) : null,
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
   );
 }
